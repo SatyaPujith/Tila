@@ -1,0 +1,48 @@
+# Render Blueprint for the TILA AI backend (Dashboard > New > Blueprint > pick this repo).
+# Values marked sync: false are asked for when the Blueprint is created; enter them there.
+# The frontend goes on Vercel (see vercel.json and DEPLOYMENT.md).
+services:
+  - type: web
+    name: tila-ai-api
+    runtime: node
+    rootDir: server
+    plan: starter            # paid: the free plan sleeps and drops the assessment timer
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false            # e.g. https://your-app.vercel.app
+      - key: FRONTEND_URL
+        sync: false            # same as CORS_ORIGIN
+      - key: ONLINECOMPILER_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest
+      - key: GEMINI_MODEL_TUTOR
+        value: gemini-flash-lite-latest
+      - key: GEMINI_MODEL_GENERATION
+        value: gemini-3-flash-preview
+      - key: GEMINI_MODEL_CONVERSION
+        value: gemini-flash-lite-latest
+      - key: GEMINI_FALLBACK_MODELS
+        value: gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-3-flash-preview,gemini-3.1-flash-lite
+      - key: SUPER_ADMIN_EMAIL
+        sync: false
+      - key: SUPER_ADMIN_PASSWORD
+        sync: false
+      - key: SUPER_ADMIN_NAME
+        value: Platform Owner
+      - key: ALLOW_OPEN_REGISTRATION
+        value: "true"

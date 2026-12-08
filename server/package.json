@@ -1,0 +1,30 @@
+{
+  "name": "tiva-ai-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "seed:questions": "node scripts/seed.js questions",
+    "seed:superadmin": "node scripts/seed.js superadmin",
+    "seed:demo": "node scripts/seed.js demo",
+    "seed:production": "node scripts/seed.js questions && node scripts/seed.js superadmin"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
