@@ -45,4 +45,4 @@ services:
       - key: SUPER_ADMIN_NAME
         value: Platform Owner
       - key: ALLOW_OPEN_REGISTRATION
-        value: "true"
+        value: "false"   # sign-up only with a college invitation link

@@ -576,7 +576,8 @@ const ProjectDashboard = ({ projects, onCreateProject, onSelectProject, onRename
 
 // --- AUTH SCREENS ---
 
-const LoginScreen = ({ onLogin, onRegister, onBack, error, isLoading }: { onLogin: (email: string, password: string) => void, onRegister: () => void, onBack: () => void, error: string, isLoading?: boolean }) => {
+// onRegister is omitted while open sign-up is off: students join with their college's invitation link.
+const LoginScreen = ({ onLogin, onRegister, onBack, error, isLoading }: { onLogin: (email: string, password: string) => void, onRegister?: () => void, onBack: () => void, error: string, isLoading?: boolean }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     
@@ -625,7 +626,11 @@ const LoginScreen = ({ onLogin, onRegister, onBack, error, isLoading }: { onLogi
                         )}
                     </Button>
                     <div className="text-center text-xs text-zinc-500 mt-4">
-                        Don't have an account? <button onClick={onRegister} className="text-violet-400 hover:underline disabled:opacity-50" disabled={isLoading}>Register</button>
+                        {onRegister ? (
+                            <>Don't have an account? <button onClick={onRegister} className="text-violet-400 hover:underline disabled:opacity-50" disabled={isLoading}>Register</button></>
+                        ) : (
+                            <>New here? Ask your college for an invitation link to create your account.</>
+                        )}
                     </div>
                 </div>
             </div>
@@ -1316,6 +1321,14 @@ export default function App() {
   // College invitation (from a /join/<token> link)
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [inviteInfo, setInviteInfo] = useState<any>(null);
+  // Open sign-up (without a college invitation). Hidden until the server says it is on
+  // (ALLOW_OPEN_REGISTRATION in server/.env); invitation links always work.
+  const [openRegistration, setOpenRegistration] = useState(false);
+  useEffect(() => {
+    apiService.call('GET', '/auth/config')
+      .then((c: any) => setOpenRegistration(Boolean(c?.openRegistration)))
+      .catch(() => setOpenRegistration(false));
+  }, []);
 
   // Public Profile Viewing
   const [publicProfileUsername, setPublicProfileUsername] = useState<string | null>(null);
@@ -3545,11 +3558,13 @@ public:
   }
 
   if (authStage === AuthStage.LANDING) {
-      return <LandingPage onStart={() => setAuthStage(AuthStage.LOGIN)} onDemo={handleTestUser} />;
+      return <LandingPage onStart={() => setAuthStage(AuthStage.LOGIN)} onDemo={handleTestUser} openRegistration={openRegistration} />;
   }
 
-  if (authStage === AuthStage.LOGIN) {
-      return <LoginScreen onLogin={handleLogin} onRegister={() => { setAuthStage(AuthStage.REGISTER); setAuthError(''); }} onBack={() => { setAuthStage(AuthStage.LANDING); setAuthError(''); }} error={authError} isLoading={isAuthLoading} />;
+  // Without an invitation link, the sign-up screen exists only when open registration is on.
+  const canRegister = openRegistration || Boolean(inviteToken);
+  if (authStage === AuthStage.LOGIN || (authStage === AuthStage.REGISTER && !canRegister)) {
+      return <LoginScreen onLogin={handleLogin} onRegister={canRegister ? () => { setAuthStage(AuthStage.REGISTER); setAuthError(''); } : undefined} onBack={() => { setAuthStage(AuthStage.LANDING); setAuthError(''); }} error={authError} isLoading={isAuthLoading} />;
   }
 
   if (authStage === AuthStage.REGISTER) {

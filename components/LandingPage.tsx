@@ -4,6 +4,8 @@ import { Terminal, MessageSquare, Code, Trophy, Map, Users, Play, Send, Heart, G
 interface LandingPageProps {
     onStart: () => void;
     onDemo: () => void;
+    /** False while sign-up is invitation-only: no "free sign-up" wording. */
+    openRegistration?: boolean;
 }
 
 // Animation step definitions
@@ -56,7 +58,7 @@ const JS_CODE = `function binarySearch(arr, target) {
     return -1;
 }`;
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openRegistration = false }) => {
     const [isMounted, setIsMounted] = useState(false);
     const [currentStep, setCurrentStep] = useState(0);
     const [cursorPos, setCursorPos] = useState({ x: 50, y: 50 });
@@ -680,13 +682,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo }) => 
                 <div className="text-center pb-12">
                     <div className="flex justify-center gap-3 mb-4">
                         <button onClick={onStart} className="flex items-center gap-1.5 px-6 py-2.5 rounded-lg text-[11px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-500 shadow-lg shadow-violet-900/30 transition-all">
-                            <Sparkles className="w-3.5 h-3.5" /> Get Started Free
+                            <Sparkles className="w-3.5 h-3.5" /> {openRegistration ? 'Get Started Free' : 'Sign In'}
                         </button>
                         <button onClick={onDemo} className="flex items-center gap-1.5 px-6 py-2.5 rounded-lg text-[11px] font-bold uppercase tracking-wide bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition-all">
                             <Play className="w-3.5 h-3.5" /> Try Demo
                         </button>
                     </div>
-                    <p className="text-[10px] text-zinc-600">No credit card required • Free tier available</p>
+                    <p className="text-[10px] text-zinc-600">{openRegistration ? 'No credit card required • Free tier available' : 'Students join with the invitation link from their college'}</p>
                 </div>
             </div>
 

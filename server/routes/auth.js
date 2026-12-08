@@ -99,6 +99,12 @@ router.get('/invitation/:token', authIpLimiter, async (req, res) => {
   }
 });
 
+// GET /api/auth/config -> public sign-up settings the login screen needs.
+router.get('/config', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ openRegistration: openRegistrationAllowed() });
+});
+
 // Register. With an invite token the account joins that college with the invited
 // role; without one it becomes an independent learner (global practice only),
 // unless ALLOW_OPEN_REGISTRATION=false.
