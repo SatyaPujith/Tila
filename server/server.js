@@ -26,6 +26,7 @@ import studentRoutes from './routes/student.js';
 import mediaRoutes from './routes/media.js';
 import runRoutes from './routes/run.js';
 import codeforcesRoutes from './routes/codeforces.js';
+import globalBankRoutes from './routes/globalBank.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { sweepAssessments } from './services/assessmentService.js';
 import { executionMode } from './services/codeRunner.js';
@@ -140,6 +141,7 @@ app.use('/api/student', studentRoutes);
 app.use('/api/media', mediaRoutes);
 app.use('/api/run', runRoutes);
 app.use('/api/codeforces', codeforcesRoutes);
+app.use('/api/global-bank', globalBankRoutes);
 
 // Health check (also tells the UI how code is executed)
 app.get('/api/health', (req, res) => {
