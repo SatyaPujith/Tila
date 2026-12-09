@@ -25,6 +25,7 @@ import leaderboardRoutes from './routes/leaderboard.js';
 import studentRoutes from './routes/student.js';
 import mediaRoutes from './routes/media.js';
 import runRoutes from './routes/run.js';
+import codeforcesRoutes from './routes/codeforces.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { sweepAssessments } from './services/assessmentService.js';
 import { executionMode } from './services/codeRunner.js';
@@ -50,7 +51,7 @@ if (IS_PROD) {
   // Without these the deployed app can't work (browser blocked by CORS, or no real grading).
   if (!process.env.CORS_ORIGIN) fatal('CORS_ORIGIN must be set in production (your frontend URL, e.g. https://tila-ai.vercel.app).');
   if (!process.env.ONLINECOMPILER_API_KEY && !process.env.JUDGE0_URL) {
-    console.warn('⚠️  No code-execution sandbox configured (ONLINECOMPILER_API_KEY or JUDGE0_URL). Code results will be AI-predicted, which is not reliable for grading.');
+    console.warn('⚠️  No code-execution sandbox configured (ONLINECOMPILER_API_KEY or JUDGE0_URL). Run and Submit will fail until one is set.');
   }
 }
 
@@ -99,6 +100,23 @@ app.use(cors({
 app.use('/api', apiLimiter);
 // Projects carry uploaded document text, so the body limit is generous but bounded.
 app.use(express.json({ limit: '10mb' }));
+// Defense in depth against NoSQL operator injection: request data may never carry
+// MongoDB operators ({"$ne": ...}) or dotted paths as object keys. Routes validate
+// types too; this catches anything they miss.
+const stripOperators = (value, depth = 0) => {
+  if (depth > 20 || value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) { value.forEach((v, i) => { value[i] = stripOperators(v, depth + 1); }); return value; }
+  for (const key of Object.keys(value)) {
+    if (key.startsWith('$') || key.includes('.') || key === '__proto__' || key === 'constructor' || key === 'prototype') delete value[key];
+    else value[key] = stripOperators(value[key], depth + 1);
+  }
+  return value;
+};
+app.use((req, res, next) => {
+  if (req.body && typeof req.body === 'object') stripOperators(req.body);
+  if (req.query && typeof req.query === 'object') stripOperators(req.query);
+  next();
+});
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -121,6 +139,7 @@ app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/media', mediaRoutes);
 app.use('/api/run', runRoutes);
+app.use('/api/codeforces', codeforcesRoutes);
 
 // Health check (also tells the UI how code is executed)
 app.get('/api/health', (req, res) => {
@@ -156,7 +175,7 @@ mongoose.connect(process.env.MONGODB_URI, { maxPoolSize: Number(process.env.MONG
     const server = app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`   Allowed origins: ${allowedOrigins.join(', ')}`);
-      console.log(`   Code execution: ${{ onlinecompiler: 'onlinecompiler.io sandbox', judge0: 'Judge0 sandbox' }[executionMode()] || 'AI-simulated (set ONLINECOMPILER_API_KEY for real execution)'}`);
+      console.log(`   Code execution: ${{ onlinecompiler: 'onlinecompiler.io sandbox', judge0: 'Judge0 sandbox' }[executionMode()] || (executionMode() === 'ai-simulated' ? 'AI-simulated (development only)' : 'NOT CONFIGURED (set ONLINECOMPILER_API_KEY)')}`);
     });
     // Auto-submit expired assessment attempts and retry pending evaluations.
     const sweepMs = Number(process.env.ASSESSMENT_SWEEP_MS || 30_000);

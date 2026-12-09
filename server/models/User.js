@@ -22,6 +22,8 @@ const userSchema = new mongoose.Schema({
   assignedDepartments: { type: [String], default: [] },
   assignedBatches: { type: [String], default: [] },
   leaderboardOptIn: { type: Boolean, default: true },
+  // Linked Codeforces handle (for showing which Codeforces problems the student solved).
+  codeforcesHandle: { type: String, default: '' },
   mustChangePassword: { type: Boolean, default: false },
 
   // --- Legacy learning stats (AI Lab) ---

@@ -12,7 +12,8 @@ const MAX_TESTS = 25;
 const MAX_CODE_CHARS = 50_000;
 const MAX_PARALLEL_JUDGE0 = Number(process.env.JUDGE0_MAX_PARALLEL || 4);
 
-export const executionMode = () => (process.env.ONLINECOMPILER_API_KEY ? 'onlinecompiler' : process.env.JUDGE0_URL ? 'judge0' : 'ai-simulated');
+export const executionMode = () => (process.env.ONLINECOMPILER_API_KEY ? 'onlinecompiler' : process.env.JUDGE0_URL ? 'judge0'
+  : process.env.NODE_ENV !== 'production' && process.env.ALLOW_AI_SIMULATED_EXECUTION === 'true' ? 'ai-simulated' : 'none');
 
 // ---------- onlinecompiler.io ----------
 
@@ -215,7 +216,15 @@ const mapLimit = async (items, limit, fn) => {
   return out;
 };
 
+// AI-predicted "execution" is never used in production: it looks like real execution,
+// and a program that lists files or environment variables would get invented output.
+// Local development can opt in with ALLOW_AI_SIMULATED_EXECUTION=true.
+const aiSimulationAllowed = () => process.env.NODE_ENV !== 'production' && process.env.ALLOW_AI_SIMULATED_EXECUTION === 'true';
+
 const runAiSimulated = async (code, language, tests, context) => {
+  if (!aiSimulationAllowed()) {
+    throw new AiError('Code execution is not configured. Set ONLINECOMPILER_API_KEY (or JUDGE0_URL) on the server.', 503);
+  }
   if (!isAiConfigured()) {
     throw new AiError('Code execution is not configured. Set ONLINECOMPILER_API_KEY (or JUDGE0_URL) in server/.env.', 503);
   }

@@ -96,7 +96,8 @@ const callModel = async ({ model, apiKey, prompt, systemInstruction, user, colle
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         ...(systemInstruction && { systemInstruction: { parts: [{ text: systemInstruction }] } }),
-        ...(json && { generationConfig: { responseMimeType: 'application/json' } })
+        // Output is capped so one request can't burn a large share of the quota.
+        generationConfig: { maxOutputTokens: Number(process.env.GEMINI_MAX_OUTPUT_TOKENS || 8192), ...(json && { responseMimeType: 'application/json' }) }
       }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
     });
