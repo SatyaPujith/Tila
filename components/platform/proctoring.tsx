@@ -8,7 +8,7 @@
 //   so detection is best-effort. A determined student with a second device can't be
 //   stopped by a browser; this raises the bar and gives lecturers evidence.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize, Monitor, Puzzle, Video, ShieldCheck, ShieldAlert, CheckCircle2, XCircle, AlertTriangle, Loader2, Code2 } from 'lucide-react';
+import { Maximize, Monitor, Puzzle, Video, ShieldCheck, ShieldAlert, CheckCircle2, XCircle, AlertTriangle, Loader2, Code2, Smartphone } from 'lucide-react';
 import { platformApi } from '../../services/platformApi';
 import { DEVTOOLS_EVENT, isDevtoolsOpen, devtoolsAllowed } from '../../services/appGuard';
 import { Btn, Notify, cx } from './ui';
@@ -90,6 +90,19 @@ export const screenInfo = () => {
 
 export const isFullscreen = () => Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement);
 
+// Assessments are desktop/laptop only. A mobile browser's "desktop site" mode
+// spoofs the user agent and viewport width, but the primary pointer type, touch
+// support and the physical screen size still give the device away. Touchscreen
+// laptops pass: their primary pointer is fine and the screen is large.
+export const isMobileDevice = (): boolean => {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const coarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  const touch = (navigator.maxTouchPoints || 0) > 0;
+  const smallScreen = Math.min(window.screen.width, window.screen.height) < 768;
+  const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || '');
+  return (coarse && touch) || (touch && smallScreen) || (uaMobile && touch) || (coarse && smallScreen);
+};
+
 export const enterFullscreen = async () => {
   const el: any = document.documentElement;
   try {
@@ -144,6 +157,7 @@ export const AssessmentGate: React.FC<{
   const [screens, setScreens] = useState(screenInfo());
   const [extensions, setExtensions] = useState<string[]>(() => detectAiExtensions());
   const [devtools, setDevtools] = useState(isDevtoolsOpen());
+  const [mobile, setMobile] = useState(isMobileDevice());
   const [agreed, setAgreed] = useState(false);
   const [starting, setStarting] = useState(false);
 
@@ -152,6 +166,7 @@ export const AssessmentGate: React.FC<{
     setScreens(screenInfo());
     setExtensions(detectAiExtensions());
     setDevtools(isDevtoolsOpen());
+    setMobile(isMobileDevice());
   }, []);
 
   useEffect(() => {
@@ -172,10 +187,14 @@ export const AssessmentGate: React.FC<{
   const fsOk = !p.requireFullscreen || fs;
   const screensOk = !p.blockMultipleScreens || !screens.multiple;
   const extOk = !p.detectAiExtensions || extensions.length === 0;
-  const ready = fsOk && screensOk && extOk && !devtools && agreed;
+  const ready = fsOk && screensOk && extOk && !devtools && agreed && !mobile;
 
   const start = async () => {
     recheck();
+    if (isMobileDevice()) {
+      notify('Assessments can only be taken on a desktop or laptop computer.', 'error');
+      return;
+    }
     setStarting(true);
     try {
       const r = await platformApi.assessments.start(assessment.id, environmentSnapshot(detectAiExtensions()));
@@ -199,6 +218,11 @@ export const AssessmentGate: React.FC<{
         <p className="text-sm text-zinc-500 mb-5">{assessment.durationMinutes} minutes · {assessment.questionCount} questions. Complete these checks to {assessment.activeAttemptId ? 'resume' : 'start'}.</p>
 
         <div className="space-y-2.5">
+          <Row icon={<Smartphone className="w-4 h-4" />} title="Desktop or laptop required"
+            state={mobile ? 'fail' : 'ok'}
+            detail={mobile
+              ? 'Assessments can only be taken on a desktop or laptop computer. Switching your mobile browser to "desktop site" mode does not count — open this page on a computer.'
+              : 'You are on a desktop-class device.'} />
           <Row icon={<Maximize className="w-4 h-4" />} title="Full screen"
             state={!p.requireFullscreen ? 'off' : fs ? 'ok' : 'fail'}
             detail={!p.requireFullscreen ? 'Not required for this assessment.' : fs ? 'Full screen is on. Leaving it during the test counts as malpractice.' : 'The test runs in full screen. Leaving it is recorded.'}

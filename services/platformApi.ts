@@ -129,6 +129,16 @@ export const platformApi = {
     upload: (data: string) => apiService.callQuiet('POST', '/media', { data }) as Promise<{ key: string; url: string }>,
   },
 
+  globalBank: (params: { topic?: string; search?: string; difficulty?: string; source?: string; status?: string; page?: number; limit?: number }) => get('/global-bank', params),
+
+  codeforces: {
+    problems: (params: { search?: string; tag?: string; difficulty?: string; minRating?: number; maxRating?: number; status?: string; page?: number; limit?: number }) => get('/codeforces/problems', params),
+    tags: () => get('/codeforces/tags'),
+    me: (refresh?: boolean) => get('/codeforces/me', refresh ? { refresh: 1 } : undefined),
+    setHandle: (handle: string) => put('/codeforces/handle', { handle }),
+    unlink: () => del('/codeforces/handle'),
+  },
+
   ai: {
     convertCode: (body: { code: string; from: string; to: string; mode: 'script' | 'function' }) =>
       apiService.callQuiet('POST', '/ai/convert-code', body) as Promise<{ code: string }>,

@@ -5,7 +5,7 @@ import {
   Badge, Btn, Card, CheckList, Empty, Field, Markdown, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, Tabs,
   DateTimeInput, RichTextArea, TextArea, TextInput, downloadCsv, fmtDate, toLocalInput, useLoad, cx
 } from './ui';
-import { QuestionManager } from './QuestionManager';
+import { QuestionManager, QuestionEditor } from './QuestionManager';
 import { AudiencePicker, LeaderboardPanel } from './shared';
 import { LANGUAGE_LABELS } from './coding';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
@@ -28,7 +28,7 @@ const QuestionPicker: React.FC<{ selected: string[]; onAdd: (q: any) => void }> 
       <div className="flex gap-2 mb-2">
         <Select value={scope} onChange={(e) => setScope(e.target.value as any)} className="!w-48">
           <option value="college">College bank (approved)</option>
-          <option value="global">TILA global bank</option>
+          <option value="global">NextGen global bank</option>
         </Select>
         <TextInput placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
@@ -48,6 +48,8 @@ const QuestionPicker: React.FC<{ selected: string[]; onAdd: (q: any) => void }> 
   );
 };
 
+const marksFor = (difficulty: string) => (difficulty === 'Hard' ? 30 : difficulty === 'Medium' ? 20 : 10);
+
 const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify; onClose: (changed: boolean) => void }> = ({ id, user, notify, onClose }) => {
   const now = Date.now();
   const [a, setA] = useState<any>(id ? null : {
@@ -58,6 +60,10 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
     proctoring: { requireFullscreen: true, blockMultipleScreens: true, disableCopyPaste: true, detectAiExtensions: true, maxViolations: 5 }
   });
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [pickerKey, setPickerKey] = useState(0);
+  const { data: topicData } = useLoad(() => platformApi.questions.topics(), [], 'questions:topics');
+  const topicList: string[] = (topicData as any)?.topics?.map((t: any) => t.topic) || [];
   useEffect(() => {
     if (!id) return;
     platformApi.assessments.get(id).then((d) => setA({ ...d, startAt: toLocalInput(d.startAt), endAt: toLocalInput(d.endAt) })).catch((e) => { notify(e.message, 'error'); onClose(false); });
@@ -162,12 +168,25 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
               </div>
             )}
           </Card>
-          <Card title="Add from question bank">
-            <QuestionPicker selected={a.questions.map((q: any) => String(q.questionId))}
-              onAdd={(q) => set({ questions: [...a.questions, { questionId: q.id, title: q.title, topic: q.topic, difficulty: q.difficulty, scope: q.scope, marks: q.difficulty === 'Hard' ? 30 : q.difficulty === 'Medium' ? 20 : 10 }] })} />
+          <Card title="Add from question bank" actions={
+            <Btn size="sm" onClick={() => setCreating(true)}><Plus className="w-3 h-3" />Create new question</Btn>
+          }>
+            <QuestionPicker key={pickerKey} selected={a.questions.map((q: any) => String(q.questionId))}
+              onAdd={(q) => set({ questions: [...a.questions, { questionId: q.id, title: q.title, topic: q.topic, difficulty: q.difficulty, scope: q.scope, marks: marksFor(q.difficulty) }] })} />
           </Card>
         </div>
       </div>
+      {creating && (
+        <QuestionEditor id={null} forAssessment topics={topicList.length ? topicList : ['Arrays']} notify={notify}
+          onClose={(_changed, saved) => {
+            setCreating(false);
+            setPickerKey((k) => k + 1);
+            if (saved) setA((cur: any) => cur.questions.some((x: any) => String(x.questionId) === saved.id) ? cur : {
+              ...cur,
+              questions: [...cur.questions, { questionId: saved.id, title: saved.title, topic: saved.topic, difficulty: saved.difficulty, scope: 'college', marks: marksFor(saved.difficulty) }]
+            });
+          }} />
+      )}
     </Modal>
   );
 };

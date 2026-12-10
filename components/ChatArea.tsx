@@ -348,13 +348,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 zIndex: 9999,
                 top: '56px',
                 left: '70px',
-                backgroundColor: '#0a0a0a',
-                border: '1px solid #3f3f46',
+                backgroundColor: 'var(--c-panel-deep)',
+                border: '1px solid var(--c-panel-border)',
                 boxShadow: '0 4px 30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0,0,0,1)'
               }}
             >
               {/* Dropdown Header */}
-              <div className="p-3 border-b border-zinc-700" style={{ backgroundColor: '#171717' }}>
+              <div className="p-3 border-b border-zinc-700" style={{ backgroundColor: 'var(--c-panel)' }}>
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold text-white uppercase tracking-wide">Chat History</h4>
                   <span className="text-[10px] text-zinc-500">{chatSessions.length} chats</span>
@@ -369,7 +369,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </div>
               
               {/* Chat List */}
-              <div className="max-h-64 overflow-y-auto custom-scrollbar" style={{ backgroundColor: '#0a0a0a' }}>
+              <div className="max-h-64 overflow-y-auto custom-scrollbar" style={{ backgroundColor: 'var(--c-panel-deep)' }}>
                 {chatSessions.length === 0 ? (
                   <div className="p-4 text-center text-zinc-500 text-xs">
                     No chat history yet
@@ -381,9 +381,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                       className={`group flex items-center gap-2 px-3 py-2.5 border-b border-zinc-800 transition-colors cursor-pointer ${
                         activeChatId === chat.id ? 'border-l-2 border-l-violet-500' : ''
                       }`}
-                      style={{ backgroundColor: activeChatId === chat.id ? '#1e1b4b' : '#0a0a0a' }}
-                      onMouseEnter={(e) => { if (activeChatId !== chat.id) e.currentTarget.style.backgroundColor = '#171717'; }}
-                      onMouseLeave={(e) => { if (activeChatId !== chat.id) e.currentTarget.style.backgroundColor = '#0a0a0a'; }}
+                      style={{ backgroundColor: activeChatId === chat.id ? 'var(--c-active-chat)' : 'var(--c-panel-deep)' }}
+                      onMouseEnter={(e) => { if (activeChatId !== chat.id) e.currentTarget.style.backgroundColor = 'var(--c-panel)'; }}
+                      onMouseLeave={(e) => { if (activeChatId !== chat.id) e.currentTarget.style.backgroundColor = 'var(--c-panel-deep)'; }}
                     >
                       {renamingChatId === chat.id ? (
                         <div className="flex-1 flex items-center gap-2">

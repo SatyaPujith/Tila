@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Terminal, MessageSquare, Code, Trophy, Map, Users, Play, Send, Heart, GitFork, Check, Sparkles, Zap, FileText, RotateCcw, ShieldCheck, Wand2 } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
+import { Logo } from './Logo';
 
 interface LandingPageProps {
     onStart: () => void;
@@ -10,7 +12,7 @@ interface LandingPageProps {
 
 // Animation step definitions
 const DEMO_STEPS = [
-    { id: 'intro', duration: 2000, label: 'Welcome to TILA AI' },
+    { id: 'intro', duration: 2000, label: 'Welcome to NextGen Scholars' },
     { id: 'tutor-click', duration: 1200, label: 'AI Tutor' },
     { id: 'tutor-input-click', duration: 800, label: 'Click Input' },
     { id: 'tutor-type', duration: 2500, label: 'Ask Questions' },
@@ -279,16 +281,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openR
             <nav className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-md border-b border-white/5">
                 <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-violet-700 flex items-center justify-center">
-                            <Terminal className="w-4 h-4 text-white" />
+                        <Logo className="w-8 h-8" />
+                        <div className="leading-tight">
+                            <div className="font-bold tracking-tight">NextGen Scholars</div>
+                            <div className="text-[8px] font-semibold uppercase tracking-[0.2em] text-zinc-500">Coding Platform</div>
                         </div>
-                        <span className="font-bold tracking-tight">TILA AI</span>
                     </div>
                     <div className="flex gap-3 items-center">
+                        <ThemeToggle className="w-8 h-8" />
                         <button onClick={onStart} className="text-[11px] font-bold text-zinc-400 hover:text-white uppercase tracking-wide px-3 py-1.5">Sign In</button>
-                        <button onClick={onDemo} className="text-[11px] font-bold text-white bg-violet-600 px-3 py-1.5 rounded-lg hover:bg-violet-500 shadow-lg shadow-violet-900/30 transition-all uppercase tracking-wide">
-                            Try Free
-                        </button>
                     </div>
                 </div>
             </nav>
@@ -302,10 +303,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openR
                         <span className="text-[10px] text-zinc-500">• {currentStepData.label}</span>
                     </div>
                     <h1 className="text-3xl md:text-5xl font-bold tracking-tight mb-3">
-                        Your AI <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-pink-400">Coding Companion</span>
+                        Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-pink-400">Coding Companion</span>
                     </h1>
                     <p className="text-sm text-zinc-400 max-w-lg mx-auto">
-                        Watch how TILA AI helps you learn algorithms, write better code, and master programming.
+                        Watch how the NextGen Scholars coding platform helps you learn algorithms, write better code, and master programming.
                     </p>
                 </div>
 
@@ -324,7 +325,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openR
                                     <div className="w-2.5 h-2.5 rounded-full bg-yellow-500"></div>
                                     <div className="w-2.5 h-2.5 rounded-full bg-green-500"></div>
                                 </div>
-                                <span className="text-[10px] text-zinc-500 ml-2">TILA AI — {currentLang === 'Python' ? 'main.py' : 'main.js'}</span>
+                                <span className="text-[10px] text-zinc-500 ml-2">NextGen Scholars — {currentLang === 'Python' ? 'main.py' : 'main.js'}</span>
                             </div>
                         </div>
 

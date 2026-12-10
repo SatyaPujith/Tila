@@ -6,6 +6,7 @@ import { PracticeSolver, QuestionList } from './coding';
 import { AssessmentRunner } from './AssessmentRunner';
 import { AssessmentGate } from './proctoring';
 import { LeaderboardPanel } from './shared';
+import { GlobalBank } from './GlobalBank';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
 
 export type StudentSection = 'dashboard' | 'practice' | 'college' | 'assessments' | 'materials' | 'progress' | 'leaderboard';
@@ -73,7 +74,7 @@ const Dashboard: React.FC<{ go: (s: StudentSection, arg?: string) => void; hasCo
       )
     },
     {
-      id: 'topics', span: 3, title: 'Topic progress (TILA DSA bank)',
+      id: 'topics', span: 3, title: 'Topic progress (NextGen DSA bank)',
       render: () => <TopicGrid topics={d.topics} onPick={(t) => go('practice', `topic:${t}`)} />
     },
     {
@@ -248,12 +249,12 @@ export const StudentWorkspace: React.FC<{ section: StudentSection; setSection: (
 
   const titles: Record<StudentSection, [string, string]> = {
     dashboard: [`Hi ${user.name.split(' ')[0]}`, hasCollege ? `${user.college.name}${user.department ? ` · ${user.department}` : ''}${user.batch ? ` · ${user.batch}` : ''}` : 'Independent learner: global practice and leaderboard'],
-    practice: ['DSA Practice', 'The shared TILA placement bank. Solve in any supported language.'],
+    practice: ['DSA Practice', 'NextGen questions and every Codeforces problem, topic by topic from easy to hard.'],
     college: ['College Questions', 'Questions your lecturers published for your class.'],
     assessments: ['Assessments', 'Timed tests and assignments from your lecturers. The timer is controlled by the server.'],
     materials: ['Learning Material', 'Notes, quizzes and study plans published by your lecturers.'],
     progress: ['My Progress', 'Solved questions, attempts, bookmarks and results.'],
-    leaderboard: ['Leaderboards', 'Global ranks use only the shared TILA bank. College ranks include college questions and tests.']
+    leaderboard: ['Leaderboards', 'Global ranks use only the shared NextGen bank. College ranks include college questions and tests.']
   };
 
   return (
@@ -262,8 +263,10 @@ export const StudentWorkspace: React.FC<{ section: StudentSection; setSection: (
         actions={section === 'dashboard' ? <span className="flex items-center gap-1 text-amber-400 text-sm"><Flame className="w-4 h-4" />{user.streak || 0} day streak</span> : undefined} />
       {section === 'dashboard' && <Dashboard go={go} hasCollege={hasCollege} userId={String(user.id)} />}
       {section === 'practice' && <>
-        <Tabs active={practiceTab} onChange={(t) => setPracticeTab(t as any)} tabs={[{ id: 'global', label: 'All questions' }, { id: 'bookmarked', label: 'Bookmarked' }]} />
-        <QuestionList scope={practiceTab} onOpen={setOpenQuestion} topicFilter={practiceTab === 'global' ? topicFilter : undefined} />
+        <Tabs active={practiceTab} onChange={(t) => setPracticeTab(t as any)} tabs={[{ id: 'global', label: 'Global bank' }, { id: 'bookmarked', label: 'Bookmarked' }]} />
+        {practiceTab === 'global'
+          ? <GlobalBank notify={notify} onOpen={setOpenQuestion} initialTopic={topicFilter} />
+          : <QuestionList scope="bookmarked" onOpen={setOpenQuestion} />}
       </>}
       {section === 'college' && (hasCollege
         ? <QuestionList scope="college" onOpen={setOpenQuestion} />

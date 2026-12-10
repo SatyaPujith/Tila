@@ -321,7 +321,7 @@ const Structure: React.FC<{ college: any; notify: Notify; onSaved: () => void }>
         <Field label="Departments / branches" hint="Comma separated, e.g. CSE, ECE, IT"><ListInput value={departments} onChange={setDepartments} /></Field>
         <Field label="Batches / academic years" hint="Comma separated, e.g. 2026, 2027"><ListInput value={batches} onChange={setBatches} /></Field>
         <Field label="Contact email"><TextInput value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} /></Field>
-        <div className="text-xs text-zinc-500">Capacity, validity and feature entitlements are managed by the TILA platform owner. Current plan: {college.studentCapacity} students, {college.lecturerCapacity} lecturers{college.validUntil ? `, valid until ${fmtDate(college.validUntil)}` : ''}.</div>
+        <div className="text-xs text-zinc-500">Capacity, validity and feature entitlements are managed by the NextGen Scholars platform owner. Current plan: {college.studentCapacity} students, {college.lecturerCapacity} lecturers{college.validUntil ? `, valid until ${fmtDate(college.validUntil)}` : ''}.</div>
         <Btn onClick={save}>Save</Btn>
       </div>
     </Card>

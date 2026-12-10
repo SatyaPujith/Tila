@@ -174,7 +174,7 @@ const Overview: React.FC<{ userId: string; go: (s: SuperAdminSection) => void }>
           <Stat label="Colleges" value={d.colleges} sub={`${d.activeColleges} active`} tone="violet" />
           <Stat label="Students" value={d.usersByRole.student || 0} tone="emerald" />
           <Stat label="Lecturers" value={d.usersByRole.lecturer || 0} sub={`${d.usersByRole.college_admin || 0} college admins`} tone="sky" />
-          <Stat label="Global questions" value={d.globalQuestions} sub="published in the TILA bank" tone="amber" />
+          <Stat label="Global questions" value={d.globalQuestions} sub="published in the NextGen bank" tone="amber" />
           <Stat label="Assessments" value={d.assessments} tone="zinc" />
           <Stat label="Code submissions" value={d.submissions} tone="zinc" />
           <Stat label="AI requests this month" value={d.aiRequestsThisMonth} tone="zinc" />
@@ -284,7 +284,7 @@ const Audit: React.FC = () => {
 
 export const SuperAdminConsole: React.FC<{ section: SuperAdminSection; setSection?: (s: SuperAdminSection) => void; user: any; notify: Notify }> = ({ section, setSection, user, notify }) => {
   const titles: Record<SuperAdminSection, [string, string]> = {
-    overview: ['Platform overview', 'TILA AI platform owner console'],
+    overview: ['Platform overview', 'NextGen Scholars platform owner console'],
     colleges: ['Colleges', 'Authorize colleges, set capacity and entitlements, suspend or renew access.'],
     questions: ['Global question bank', 'Shared DSA practice questions available to every authorized student.'],
     usage: ['AI usage', 'Requests and tokens per college and feature for the current month.'],

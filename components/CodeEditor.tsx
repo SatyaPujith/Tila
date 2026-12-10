@@ -3,6 +3,8 @@ import Editor from '@monaco-editor/react';
 import { Play, RotateCcw, Copy, Check, Terminal, Zap, ShieldAlert, FileText, FlaskConical, Sparkles, Split, X, Plus, Maximize2, Minimize2, GripHorizontal, Box, Layers, Save, CheckCircle, Trash2, Edit3 } from 'lucide-react';
 import { ProgrammingLanguage, EditorTab, ExecutionMode } from '../types';
 import { Select } from './platform/ui';
+import { useTheme } from '../utils/theme';
+import { MONACO_LIGHT_THEME, monacoBeforeMount } from '../utils/monacoTheme';
 import { optimizeCode, deepScanCode, generateDocumentation, generateUnitTests, completeCode, callGeminiAPI } from '../services/geminiService';
 
 export interface TestCase {
@@ -35,7 +37,7 @@ const BOILERPLATES: Record<ProgrammingLanguage, Record<ExecutionMode, string>> =
     [ProgrammingLanguage.PYTHON]: {
         [ExecutionMode.SCRIPT]: `# Main Entry Point
 def main():
-    print("Hello from TILA AI Python!")
+    print("Hello from NextGen Scholars Python!")
     # Write your code here
 
 if __name__ == "__main__":
@@ -54,7 +56,7 @@ if __name__ == "__main__":
     [ProgrammingLanguage.JAVASCRIPT]: {
         [ExecutionMode.SCRIPT]: `// Main Script Entry Point
 function main() {
-    console.log("Hello from TILA AI JS!");
+    console.log("Hello from NextGen Scholars JS!");
     // Write your code here
 }
 
@@ -72,7 +74,7 @@ function solution(arr) {
     [ProgrammingLanguage.TYPESCRIPT]: {
         [ExecutionMode.SCRIPT]: `// Main Script Entry Point
 const main = (): void => {
-    console.log("Hello from TILA AI TS!");
+    console.log("Hello from NextGen Scholars TS!");
     // Write your code here
 };
 
@@ -93,7 +95,7 @@ function solution(arr: number[]): number[] {
 using namespace std;
 
 int main() {
-    cout << "Hello from TILA AI C++" << endl;
+    cout << "Hello from NextGen Scholars C++" << endl;
     // Write your code here
     return 0;
 }`,
@@ -113,7 +115,7 @@ int solution(vector<int>& arr) {
     [ProgrammingLanguage.JAVA]: {
         [ExecutionMode.SCRIPT]: `public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello from TILA AI Java!");
+        System.out.println("Hello from NextGen Scholars Java!");
         // Write your code here
     }
 }`,
@@ -136,6 +138,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   code, setCode, language, setLanguage, onRun, output: parentOutput, isRunning, executionMode, setExecutionMode,
   onLanguageChange, onSaveSnippet, fileName, onFileNameChange, editorFiles = [], onRemoveFile, onAddFile, onUpdateFile
 }) => {
+  const [appTheme] = useTheme();
   // Dynamic filename based on language
   const getDefaultFilename = (lang: ProgrammingLanguage): string => {
     const filenames: Record<ProgrammingLanguage, string> = {
@@ -634,11 +637,12 @@ Make the test cases realistic and cover edge cases.`);
       const editorLang = (tab.language || language) as string;
 
       return (
-          <div className="flex-1 flex overflow-hidden bg-[#0D0D0D] relative group">
+          <div className="flex-1 flex overflow-hidden bg-[var(--editor-bg)] relative group">
              <Editor
                 height="100%"
                 language={editorLang}
-                theme="vs-dark"
+                beforeMount={monacoBeforeMount}
+                theme={appTheme === 'light' ? MONACO_LIGHT_THEME : 'vs-dark'}
                 value={tab.content}
                 onChange={(val) => updateTabContent(tabId, val || '')}
                 options={{
@@ -665,7 +669,7 @@ Make the test cases realistic and cover edge cases.`);
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#0D0D0D] border-l border-white/5 font-mono text-sm relative">
+    <div className="flex flex-col h-full bg-[var(--editor-bg)] border-l border-white/5 font-mono text-sm relative">
       
       {/* Chrome-like Tabs Bar */}
       <div className="flex items-center bg-black border-b border-white/5 overflow-x-auto no-scrollbar">
@@ -678,7 +682,7 @@ Make the test cases realistic and cover edge cases.`);
                     setEditFileName(tab.title);
                     setIsEditingFileName(true);
                 }}
-                className={`group flex items-center gap-2 px-4 py-2.5 text-xs border-r border-white/5 cursor-pointer select-none min-w-[120px] max-w-[200px] ${activeTabId === tab.id ? 'bg-[#0D0D0D] text-white border-t-2 border-t-violet-500' : 'bg-zinc-950 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300'}`}
+                className={`group flex items-center gap-2 px-4 py-2.5 text-xs border-r border-white/5 cursor-pointer select-none min-w-[120px] max-w-[200px] ${activeTabId === tab.id ? 'bg-[var(--editor-bg)] text-white border-t-2 border-t-violet-500' : 'bg-zinc-950 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300'}`}
             >
                 {isEditingFileName && activeTabId === tab.id ? (
                     <input

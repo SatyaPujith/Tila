@@ -85,7 +85,7 @@ router.get('/invitation/:token', authIpLimiter, async (req, res) => {
     }
     const college = await College.findById(invite.collegeId);
     if (!collegeIsAccessible(college)) {
-      return res.status(403).json({ error: 'This college is not currently active on TILA AI' });
+      return res.status(403).json({ error: 'This college is not currently active on NextGen Scholars' });
     }
     res.json({
       college: { name: college.name, code: college.code },
@@ -154,7 +154,7 @@ router.post('/register', authIpLimiter, authLimiter, async (req, res) => {
       }
       college = await College.findById(invite.collegeId);
       if (!collegeIsAccessible(college)) {
-        throw Object.assign(new Error('college'), { http: [403, 'This college is not currently active on TILA AI'] });
+        throw Object.assign(new Error('college'), { http: [403, 'This college is not currently active on NextGen Scholars'] });
       }
       if (!(await reserveSeat(college._id, invite.role))) {
         throw Object.assign(new Error('capacity'), { http: [409, `Your college has reached its ${invite.role} account limit. Contact your college administrator.`] });

@@ -5,6 +5,7 @@ import { Plus, Sparkles, Trash2, Eye, CheckCircle2, Upload, Archive, EyeOff, Fla
 import { platformApi } from '../../services/platformApi';
 import { Badge, Btn, Card, CheckList, DateTimeInput, Empty, Field, ListInput, Modal, Notify, RichTextArea, Select, Spinner, Table, Td, Tabs, TextArea, TextInput, fmtDate, useLoad } from './ui';
 import { BulkImportModal } from './BulkImport';
+import { GlobalBank } from './GlobalBank';
 import { AudiencePicker } from './shared';
 import { PracticeSolver, LANGUAGE_LABELS, RunResults } from './coding';
 
@@ -16,7 +17,15 @@ const emptyQuestion = () => ({
   timeComplexity: '', spaceComplexity: '', samples: [{ input: '', output: '', explanation: '' }], tests: [{ input: '', expectedOutput: '', hidden: true }]
 });
 
-const QuestionEditor: React.FC<{ id: string | null; topics: string[]; notify: Notify; onClose: (changed: boolean) => void }> = ({ id, topics, notify, onClose }) => {
+// `forAssessment`: opened from the assessment builder. The main button then saves,
+// approves and hands the question back so it can be added to the test straight away.
+export const QuestionEditor: React.FC<{
+  id: string | null;
+  topics: string[];
+  notify: Notify;
+  onClose: (changed: boolean, saved?: { id: string; title: string; topic: string; difficulty: string; status: string } | null) => void;
+  forAssessment?: boolean;
+}> = ({ id, topics, notify, onClose, forAssessment }) => {
   const [q, setQ] = useState<any>(id ? null : emptyQuestion());
   const [saving, setSaving] = useState(false);
   const [validation, setValidation] = useState<any>(null);
@@ -48,26 +57,50 @@ const QuestionEditor: React.FC<{ id: string | null; topics: string[]; notify: No
         samples: q.samples.filter((s: any) => s.input || s.output),
         tests: q.tests.filter((t: any) => t.input || t.expectedOutput)
       };
-      if (currentId) await platformApi.questions.update(currentId, body);
+      let savedId = currentId;
+      if (savedId) await platformApi.questions.update(savedId, body);
       else {
         const created = await platformApi.questions.create(body);
-        setCurrentId(created._id);
+        savedId = String(created._id);
+        setCurrentId(savedId);
       }
-      notify('Question saved as draft', 'success');
-      return true;
+      if (!forAssessment) notify('Question saved as draft', 'success');
+      return savedId;
     } catch (e: any) {
       notify(e.message, 'error');
-      return false;
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Assessments only accept approved questions: save, approve, then return it.
+  const saveForAssessment = async () => {
+    if (!q.tests.some((t: any) => t.input || t.expectedOutput)) {
+      notify('Add at least one test case: students are graded on them.', 'error');
+      return;
+    }
+    const savedId = await save();
+    if (!savedId) return;
+    setSaving(true);
+    try {
+      const current = await platformApi.questions.get(savedId);
+      if (current.status === 'draft') await platformApi.questions.approve(savedId);
+      notify('Question created and added to the assessment', 'success');
+      onClose(true, { id: savedId, title: q.title, topic: q.topic, difficulty: q.difficulty, status: 'approved' });
+    } catch (e: any) {
+      notify(`Saved as a draft, but it could not be approved: ${e.message}`, 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const validate = async () => {
-    if (!(await save())) return;
+    const savedId = await save();
+    if (!savedId) return;
     setValidating(true);
     try {
-      setValidation(await platformApi.questions.validate(currentId || id!));
+      setValidation(await platformApi.questions.validate(savedId));
     } catch (e: any) {
       notify(e.message, 'error');
     } finally {
@@ -76,10 +109,13 @@ const QuestionEditor: React.FC<{ id: string | null; topics: string[]; notify: No
   };
 
   return (
-    <Modal title={currentId ? `Edit: ${q.title || 'question'}` : 'New question'} wide onClose={() => onClose(true)} footer={<>
+    <Modal title={forAssessment ? 'New question for this assessment' : currentId ? `Edit: ${q.title || 'question'}` : 'New question'} wide onClose={() => onClose(true)} footer={<>
       {q.aiGenerated && <span className="text-xs text-fuchsia-300 mr-auto">AI-generated draft: check the statement and every expected output before approving.</span>}
+      {forAssessment && <span className="text-xs text-zinc-500 mr-auto">Saved to your college bank and approved, so you can reuse it later.</span>}
       <Btn variant="outline" loading={validating} onClick={validate} disabled={!q.referenceSolution?.trim()}><FlaskConical className="w-3.5 h-3.5" />Save & validate reference</Btn>
-      <Btn loading={saving} onClick={async () => { if (await save()) onClose(true); }}>Save draft</Btn>
+      {forAssessment
+        ? <Btn variant="success" loading={saving} onClick={saveForAssessment}><Plus className="w-3.5 h-3.5" />Save & add to assessment</Btn>
+        : <Btn loading={saving} onClick={async () => { if (await save()) onClose(true); }}>Save draft</Btn>}
     </>}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="space-y-3">
@@ -247,7 +283,7 @@ export const QuestionManager: React.FC<{ user: any; notify: Notify; readOnly?: b
   const { data: topicData } = useLoad(() => platformApi.questions.topics(), [], 'questions:topics');
   const topics: string[] = (topicData as any)?.topics?.map((t: any) => t.topic) || [];
   const { data, loading, reload } = useLoad(
-    () => (isSuper || scope !== 'global' ? platformApi.questions.manage({ scope: isSuper ? undefined : scope, status, search }) : platformApi.questions.manage({ scope: 'global', search })),
+    () => (scope === 'full' ? Promise.resolve([]) : isSuper || scope !== 'global' ? platformApi.questions.manage({ scope: isSuper ? undefined : scope, status, search }) : platformApi.questions.manage({ scope: 'global', search })),
     [scope, status, search]
   );
   const list = (data as any[]) || [];
@@ -281,11 +317,22 @@ export const QuestionManager: React.FC<{ user: any; notify: Notify; readOnly?: b
   };
 
   if (preview) return <div className="h-[calc(100vh-7rem)] -m-6"><PracticeSolver questionId={preview} notify={notify} onBack={() => setPreview(null)} /></div>;
+  const tabList = isSuper
+    ? [{ id: 'global', label: 'NextGen questions (manage)' }, { id: 'full', label: 'Full global bank (NextGen + Codeforces)' }]
+    : [...(readOnly ? [] : [{ id: 'mine', label: 'My questions' }]), { id: 'college', label: 'College bank' }, { id: 'global', label: 'NextGen global bank' }, { id: 'full', label: 'Full global bank (NextGen + Codeforces)' }];
+  // Codeforces problems are read live from Codeforces (no statements or tests), so this view is browse-only.
+  if (scope === 'full') return (
+    <div>
+      <Tabs active={scope} onChange={(s) => { setScope(s); setSelected(new Set()); }} tabs={tabList} />
+      <p className="text-xs text-zinc-500 mb-3">This is what students see in DSA Practice. Manage NextGen questions in the other tab; Codeforces problems come live from Codeforces and open on codeforces.com.</p>
+      <GlobalBank notify={notify} onOpen={setPreview} showHandle={false} />
+    </div>
+  );
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        {!isSuper && <Tabs active={scope} onChange={setScope} tabs={[...(readOnly ? [] : [{ id: 'mine', label: 'My questions' }]), { id: 'college', label: 'College bank' }, { id: 'global', label: 'TILA global bank' }]} />}
+        <Tabs active={scope} onChange={(s) => { setScope(s); setSelected(new Set()); }} tabs={tabList} />
         <div className="flex-1" />
         {!readOnly && <>
           <Btn variant="outline" onClick={() => setImporting(true)}><FileUp className="w-3.5 h-3.5" />Bulk import</Btn>

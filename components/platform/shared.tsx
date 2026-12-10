@@ -78,7 +78,7 @@ export const LeaderboardPanel: React.FC<{ user: any; notify: Notify }> = ({ user
           </>}
         </div>
       )}
-      {tab === 'global' && <p className="text-xs text-zinc-500 mb-3">Only shared TILA bank questions count here. Private college questions and test results are never shown globally. You can opt out in your profile settings.</p>}
+      {tab === 'global' && <p className="text-xs text-zinc-500 mb-3">Only shared NextGen bank questions count here. Private college questions and test results are never shown globally. You can opt out in your profile settings.</p>}
       {loading ? <Spinner /> : error ? <Empty>{error}</Empty> : !(data as any[])?.length ? <Empty>No rankings yet. Solve a question to get on the board.</Empty> : (
         <Table head={['Rank', 'Student', ...(tab === 'global' ? ['College'] : ['Dept', 'Batch']), 'Solved', 'Points']}>
           {(data as any[]).map((r) => (

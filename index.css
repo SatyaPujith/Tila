@@ -8,35 +8,221 @@
   --font-mono: 'JetBrains Mono', monospace;
   /* Native form controls (any remaining <select>, date pickers, scrollbars) render in dark mode. */
   color-scheme: dark;
+
+  /* Palette for the default dark theme. These are the stock Tailwind values,
+     so the dark theme renders exactly as it always has. Tailwind utilities
+     resolve through these variables (see tailwind.config.js); the light
+     theme below redefines them. */
+  --black: 0 0 0;
+  --white: 255 255 255;
+  --zinc-50: 250 250 250;
+  --zinc-100: 244 244 245;
+  --zinc-200: 228 228 231;
+  --zinc-300: 212 212 216;
+  --zinc-400: 161 161 170;
+  --zinc-500: 113 113 122;
+  --zinc-600: 82 82 91;
+  --zinc-700: 63 63 70;
+  --zinc-800: 39 39 42;
+  --zinc-900: 24 24 27;
+  --zinc-950: 9 9 11;
+
+  --violet-100: 237 233 254;
+  --violet-200: 221 214 254;
+  --violet-300: 196 181 253;
+  --violet-400: 167 139 250;
+  --violet-500: 139 92 246;
+  --violet-600: 124 58 237;
+  --violet-700: 109 40 217;
+  --violet-800: 91 33 182;
+  --violet-900: 76 29 149;
+  --violet-950: 46 16 101;
+  --purple-300: 216 180 254;
+  --purple-500: 168 85 247;
+  --purple-600: 147 51 234;
+  --fuchsia-300: 240 171 252;
+  --fuchsia-400: 232 121 249;
+  --fuchsia-900: 112 26 117;
+  --pink-400: 244 114 182;
+  --pink-500: 236 72 153;
+  --pink-600: 219 39 119;
+  --indigo-500: 99 102 241;
+  --blue-200: 191 219 254;
+  --blue-300: 147 197 253;
+  --blue-400: 96 165 250;
+  --blue-500: 59 130 246;
+  --blue-600: 37 99 235;
+  --blue-900: 30 58 138;
+  --sky-300: 125 211 252;
+  --sky-400: 56 189 248;
+  --sky-900: 12 74 110;
+  --cyan-400: 34 211 238;
+  --cyan-500: 6 182 212;
+  --green-300: 134 239 172;
+  --green-400: 74 222 128;
+  --green-500: 34 197 94;
+  --green-600: 22 163 74;
+  --emerald-300: 110 231 183;
+  --emerald-400: 52 211 153;
+  --emerald-500: 16 185 129;
+  --emerald-600: 5 150 105;
+  --emerald-800: 6 95 70;
+  --emerald-900: 6 78 59;
+  --emerald-950: 2 44 34;
+  --red-200: 254 202 202;
+  --red-300: 252 165 165;
+  --red-400: 248 113 113;
+  --red-500: 239 68 68;
+  --red-600: 220 38 38;
+  --red-800: 153 27 27;
+  --red-900: 127 29 29;
+  --red-950: 69 10 10;
+  --amber-200: 253 230 138;
+  --amber-300: 252 211 77;
+  --amber-400: 251 191 36;
+  --amber-500: 245 158 11;
+  --amber-600: 217 119 6;
+  --amber-800: 146 64 14;
+  --amber-900: 120 53 15;
+  --amber-950: 69 26 3;
+  --yellow-400: 250 204 21;
+  --yellow-500: 234 179 8;
+  --orange-400: 251 146 60;
+  --orange-500: 249 115 22;
+
+  /* Hard-coded surfaces that never went through Tailwind classes. */
+  --editor-bg: #0d0d0d;      /* Monaco editor chrome (matches vs-dark) */
+  --c-panel: #171717;        /* raised panels (chat history header, hover) */
+  --c-panel-deep: #0a0a0a;   /* deepest panels (dropdowns) */
+  --c-panel-border: #3f3f46;
+  --c-active-chat: #1e1b4b;  /* selected chat row */
+}
+
+:root.light {
+  color-scheme: light;
+
+  /* Soft light theme (GitHub-light style): the page is a gentle off-white,
+     cards and panels are white so they stand out, and text runs from
+     near-black headings to readable gray muted labels. */
+  --black: 244 244 245;
+  --white: 24 24 27;
+  --zinc-50: 9 9 11;
+  --zinc-100: 24 24 27;
+  --zinc-200: 39 39 42;
+  --zinc-300: 63 63 70;
+  --zinc-400: 82 82 91;
+  --zinc-500: 113 113 122;
+  --zinc-600: 161 161 170;
+  --zinc-700: 212 212 216;
+  --zinc-800: 228 228 231;
+  --zinc-900: 255 255 255;
+  --zinc-950: 255 255 255;
+
+  /* The dark theme's violet accent becomes emerald in the light theme:
+     green primary buttons, links, focus rings, active states and glows.
+     Purple/fuchsia/pink follow the same mapping; blue/sky/cyan/indigo
+     become neutral slate (no purple, no blue in light mode). */
+  --violet-100: 6 95 70;     /* near-white text on tint -> deep green text */
+  --violet-200: 6 95 70;
+  --violet-300: 4 120 87;    /* accent text on tints */
+  --violet-400: 5 150 105;   /* links, icons, accent text */
+  --violet-500: 16 185 129;  /* borders, rings, button hover */
+  --violet-600: 5 150 105;   /* primary buttons, solid emerald */
+  --violet-700: 4 120 87;    /* darker hover */
+  --violet-800: 167 243 208; /* heatmap mid-tones, tint borders */
+  --violet-900: 209 250 229; /* glows, heatmap, tint backgrounds */
+  --violet-950: 236 253 245; /* dark tint backgrounds -> light green tint */
+  --purple-300: 4 120 87;
+  --purple-500: 16 185 129;
+  --purple-600: 5 150 105;
+  --fuchsia-300: 4 120 87;
+  --fuchsia-400: 5 150 105;
+  --fuchsia-900: 236 253 245;
+  --pink-400: 5 150 105;
+  --pink-500: 16 185 129;
+  --pink-600: 4 120 87;
+  --indigo-500: 113 113 122;
+  --blue-200: 63 63 70;
+  --blue-300: 82 82 91;
+  --blue-400: 82 82 91;
+  --blue-500: 113 113 122;
+  --blue-600: 82 82 91;
+  --blue-900: 228 228 231;
+  --sky-300: 82 82 91;
+  --sky-400: 63 63 70;
+  --sky-900: 244 244 245;
+  --cyan-400: 82 82 91;
+  --cyan-500: 113 113 122;
+
+  /* Status colors keep their meaning: green success, red errors, amber
+     warnings. Light text shades become the 600/700 of the same hue so they
+     stay readable on white; dark tint backgrounds become light tints. */
+  --green-300: 21 128 61;
+  --green-400: 22 163 74;
+  --green-500: 22 163 74;
+  --green-600: 22 163 74;
+  --emerald-300: 4 120 87;
+  --emerald-400: 5 150 105;
+  --emerald-500: 5 150 105;
+  --emerald-600: 5 150 105;
+  --emerald-800: 167 243 208;
+  --emerald-900: 209 250 229;
+  --emerald-950: 236 253 245;
+  --red-200: 153 27 27;
+  --red-300: 185 28 28;
+  --red-400: 220 38 38;
+  --red-500: 220 38 38;
+  --red-600: 220 38 38;
+  --red-800: 254 202 202;
+  --red-900: 254 226 226;
+  --red-950: 254 242 242;
+  --amber-200: 146 64 14;
+  --amber-300: 180 83 9;
+  --amber-400: 217 119 6;
+  --amber-500: 217 119 6;
+  --amber-600: 217 119 6;
+  --amber-800: 253 230 138;
+  --amber-900: 254 243 199;
+  --amber-950: 255 251 235;
+  --yellow-400: 202 138 4;
+  --yellow-500: 202 138 4;
+  --orange-400: 234 88 12;
+  --orange-500: 234 88 12;
+
+  --editor-bg: #ffffff;      /* matches the tila-light Monaco theme */
+  --c-panel: #f4f4f5;
+  --c-panel-deep: #ffffff;
+  --c-panel-border: #d4d4d8;
+  --c-active-chat: #d1fae5;  /* selected chat row, light emerald */
 }
 
 @layer base {
   select option,
   select optgroup {
-    background-color: #09090b;
-    color: #e4e4e7;
+    background-color: rgb(var(--zinc-950));
+    color: rgb(var(--zinc-200));
   }
   body {
     font-family: var(--font-sans);
-    background-color: #000000;
-    color: #ffffff;
+    background-color: rgb(var(--black));
+    color: rgb(var(--white));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  /* Custom scrollbar for dark theme */
+  /* Custom scrollbar follows the theme */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #09090b;
+    background: rgb(var(--zinc-950));
   }
   ::-webkit-scrollbar-thumb {
-    background: #27272a;
+    background: rgb(var(--zinc-800));
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #3f3f46;
+    background: rgb(var(--zinc-700));
   }
 }
 
@@ -52,6 +238,64 @@
   .animate-slideIn {
     animation: slideIn 0.2s ease-out;
   }
+}
+
+/* --- Light-theme adjustments that variables alone can't express --- */
+
+/* Grid lines are white-on-black in dark mode; draw them dark in light mode. */
+:root.light .grid-bg {
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+}
+
+/* bg-black/N surfaces (the landing nav, chat top bar) become white glass in
+   light mode. Only full-screen overlays (fixed inset-0 = modal scrims) keep
+   dimming the page behind the dialog. */
+:root.light .bg-black\/95 { background-color: rgb(255 255 255 / 0.92); }
+:root.light .bg-black\/90 { background-color: rgb(255 255 255 / 0.88); }
+:root.light .bg-black\/80 { background-color: rgb(255 255 255 / 0.8); }
+:root.light .bg-black\/50 { background-color: rgb(255 255 255 / 0.65); }
+:root.light .bg-black\/30 { background-color: rgb(255 255 255 / 0.5); }
+:root.light .bg-black\/95.fixed.inset-0,
+:root.light .bg-black\/90.fixed.inset-0,
+:root.light .bg-black\/80.fixed.inset-0,
+:root.light .bg-black\/50.fixed.inset-0,
+:root.light .bg-black\/30.fixed.inset-0 {
+  background-color: rgb(63 63 70 / 0.4);
+}
+
+/* Buttons and active pills are solid dark in the light theme, never washed
+   gray. The outline-button combo (bg-zinc-900 + border-zinc-800 + zinc text)
+   only matches actual buttons/links, not containers like the mode toggle. */
+:root.light .bg-zinc-900.border-zinc-800:is(.text-zinc-300, .text-zinc-400):is(button, a) {
+  background-color: rgb(39 39 42);
+  border-color: rgb(39 39 42);
+  color: #ffffff;
+}
+:root.light .bg-zinc-900.border-zinc-800:is(.text-zinc-300, .text-zinc-400):is(button, a):hover {
+  background-color: rgb(24 24 27);
+  border-color: rgb(24 24 27);
+}
+/* Active/selected pills (sidebar nav, topic list, dropdown options, chips)
+   use low-alpha accent fills; in light mode they become solid emerald pills. */
+:root.light .bg-violet-600\/20,
+:root.light .bg-violet-600\/25,
+:root.light .bg-violet-600\/30 {
+  background-color: rgb(5 150 105);
+  border-color: rgb(5 150 105);
+  color: #ffffff;
+}
+
+/* White text on solid accent-filled elements (near-black buttons in light
+   mode, status buttons, badges, avatars, logos) must stay white instead of
+   flipping to dark ink. Low-alpha tint classes like bg-violet-600/20 are
+   different class names and are not matched. */
+:root.light .text-white:is(.bg-violet-600, .bg-violet-500, .bg-red-600, .bg-red-600\/90, .bg-red-500, .bg-green-600, .bg-green-500, .bg-emerald-600, .bg-emerald-500, .bg-orange-500, .bg-pink-600, .from-violet-500, .from-violet-600, .from-pink-500),
+:root.light :is(.bg-violet-600, .bg-violet-500, .bg-red-600, .bg-red-600\/90, .bg-red-500, .bg-green-600, .bg-green-500, .bg-emerald-600, .bg-emerald-500, .bg-orange-500, .bg-pink-600, .from-violet-500, .from-violet-600, .from-pink-500) .text-white,
+:root.light :is(.bg-violet-600, .bg-red-600, .bg-red-600\/90, .bg-emerald-600, .from-violet-600, .from-violet-500):not(.text-white),
+:root.light .hover\:bg-violet-600:hover,
+:root.light .hover\:bg-red-600:hover {
+  color: #ffffff;
 }
 
 /* Notification animations */

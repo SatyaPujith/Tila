@@ -10,6 +10,8 @@ import { platformApi } from '../../services/platformApi';
 import { prefetch } from '../../services/dataCache';
 import { Btn, Modal, Notify, Spinner, cx } from './ui';
 import { ChangePasswordForm } from './shared';
+import { ThemeToggle } from '../ThemeToggle';
+import { Logo } from '../Logo';
 
 // Each role's workspace is a separate chunk, so the first screen loads less code.
 const StudentWorkspace = lazy(() => import('./StudentWorkspace').then((m) => ({ default: m.StudentWorkspace })));
@@ -148,10 +150,10 @@ export const PlatformHome: React.FC<{
         <div className={cx('h-14 flex items-center border-b border-zinc-800/70', collapsed ? 'justify-center px-1' : 'justify-between px-3')}>
           {!collapsed && (
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-violet-600 flex items-center justify-center flex-shrink-0"><Terminal className="w-4 h-4 text-white" /></div>
+              <Logo className="w-7 h-7" />
               <div className="min-w-0">
-                <div className="text-sm font-bold leading-tight">TILA AI</div>
-                <div className="text-[10px] text-zinc-500 leading-tight truncate">{ROLE_LABEL[role]}</div>
+                <div className="text-sm font-bold leading-tight">NextGen Scholars</div>
+                <div className="text-[10px] text-zinc-500 leading-tight truncate">Coding Platform · {ROLE_LABEL[role]}</div>
               </div>
             </div>
           )}
@@ -179,6 +181,7 @@ export const PlatformHome: React.FC<{
           {collapsed ? (
             <>
               <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold" title={`${user.name} · ${user.email}`}>{user.name?.[0]?.toUpperCase() || '?'}</div>
+              <ThemeToggle className="w-8 h-8" />
               <button onClick={() => setSettings(true)} title="Settings" className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900"><Settings className="w-4 h-4" /></button>
               <button onClick={onLogout} title="Sign out" className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900"><LogOut className="w-4 h-4" /></button>
             </>
@@ -186,7 +189,8 @@ export const PlatformHome: React.FC<{
             <>
               <div className="text-xs font-semibold text-white truncate">{user.name}</div>
               <div className="text-[10px] text-zinc-500 truncate">{user.college ? `${user.college.name} (${user.college.code})` : role === 'super_admin' ? 'All colleges' : 'Independent learner'}</div>
-              <div className="flex gap-1 mt-2">
+              <div className="flex items-center gap-1 mt-2">
+                <ThemeToggle className="w-8 h-8" />
                 <Btn size="sm" variant="ghost" onClick={() => setSettings(true)}><Settings className="w-3.5 h-3.5" />Settings</Btn>
                 <Btn size="sm" variant="ghost" onClick={onLogout}><LogOut className="w-3.5 h-3.5" />Sign out</Btn>
               </div>

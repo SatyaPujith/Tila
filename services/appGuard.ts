@@ -87,7 +87,7 @@ const showOverlay = () => {
       <div style="font-size:40px;margin-bottom:12px">🛡️</div>
       <div style="font-size:20px;font-weight:700;margin-bottom:8px">Close other tools to continue</div>
       <div style="font-size:14px;color:#a1a1aa;line-height:1.5">
-        Other tools are not allowed on TILA AI. Close them and this message disappears.
+        Other tools are not allowed on NextGen Scholars. Close them and this message disappears.
       </div>
       <div style="font-size:12px;color:#52525b;margin-top:14px;line-height:1.5">
         Seeing this without dev tools open? close the browser's side panel.

@@ -11,6 +11,8 @@ import { platformApi, CustomTest } from '../../services/platformApi';
 import { dataCache } from '../../services/dataCache';
 import { Badge, Btn, Markdown, Modal, Notify, Spinner, Select, cx, fmtDate, useLoad } from './ui';
 import { CodeMode, composeFunction, functionPart, isTouched, modeOf, templateFor } from './codeModes';
+import { useTheme } from '../../utils/theme';
+import { MONACO_LIGHT_THEME, monacoBeforeMount } from '../../utils/monacoTheme';
 
 export const LANGUAGE_LABELS: Record<string, string> = { python: 'Python 3', javascript: 'JavaScript (Node)', java: 'Java', cpp: 'C++', c: 'C' };
 const MONACO_LANG: Record<string, string> = { python: 'python', javascript: 'javascript', java: 'java', cpp: 'cpp', c: 'c' };
@@ -38,7 +40,7 @@ export const QuestionStatement: React.FC<{ question: any; showEditorial?: boolea
         <div className="flex flex-wrap gap-1.5 mt-2">
           <Badge>{question.difficulty}</Badge>
           <Badge tone="zinc">{question.topic}</Badge>
-          {question.scope && <Badge tone={question.scope}>{question.scope === 'global' ? 'TILA bank' : 'College'}</Badge>}
+          {question.scope && <Badge tone={question.scope}>{question.scope === 'global' ? 'NextGen bank' : 'College'}</Badge>}
           {(question.companyTags || []).slice(0, 5).map((t: string) => <Badge key={t} tone="zinc">{t}</Badge>)}
           {question.marks != null && <Badge tone="evaluated">{`${question.marks} marks`}</Badge>}
         </div>
@@ -116,6 +118,7 @@ export const CodePane: React.FC<{
   language, languages, onLanguage, code, onCode, readOnly, toolbar, examMode, modelKey, starterOf, savedCodeFor, allowConvert = true
 }) => {
   const editorRef = React.useRef<any>(null);
+  const [appTheme] = useTheme();
   const mode: CodeMode = modeOf(language, code);
   const visible = mode === 'function' ? (functionPart(language, code) as string) : code;
   // Recent values produced by typing. While React catches up, `visible` can briefly be
@@ -196,7 +199,7 @@ export const CodePane: React.FC<{
   const toLabel = pendingLang ? LANGUAGE_LABELS[pendingLang] || pendingLang : '';
 
   return (
-  <div className="flex flex-col h-full min-h-0 border border-zinc-800 rounded-xl overflow-hidden bg-[#1e1e1e]">
+  <div className="flex flex-col h-full min-h-0 border border-zinc-800 rounded-xl overflow-hidden bg-[var(--editor-bg)]">
     <div className="flex items-center justify-between gap-2 px-2 py-1.5 bg-zinc-950 border-b border-zinc-800">
       <div className="flex items-center gap-2 min-w-0">
         <Select value={language} onChange={(e) => requestLanguage(e.target.value)} className="!w-40 !py-1 !text-xs" disabled={readOnly}>
@@ -205,7 +208,7 @@ export const CodePane: React.FC<{
         <div className="flex items-center p-0.5 rounded-lg bg-zinc-900 border border-zinc-800" role="radiogroup" aria-label="Code mode">
           {(['script', 'function'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={readOnly} onClick={() => switchMode(m)}
-              title={m === 'script' ? 'Write the whole program: read the input and print the answer yourself' : 'Write only solve(): TILA reads the input and prints what you return'}
+              title={m === 'script' ? 'Write the whole program: read the input and print the answer yourself' : 'Write only solve(): NextGen reads the input and prints what you return'}
               className={cx('flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors',
                 mode === m ? 'bg-violet-600 text-white' : 'text-zinc-400 hover:text-white')}>
               {m === 'script' ? <FileCode2 className="w-3 h-3" /> : <Braces className="w-3 h-3" />}
@@ -226,7 +229,8 @@ export const CodePane: React.FC<{
     <div className="flex-1 min-h-0">
       <Editor
         height="100%"
-        theme="vs-dark"
+        beforeMount={monacoBeforeMount}
+        theme={appTheme === 'light' ? MONACO_LIGHT_THEME : 'vs-dark'}
         path={path}
         language={MONACO_LANG[language] || 'plaintext'}
         defaultValue={visible}

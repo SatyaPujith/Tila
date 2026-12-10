@@ -71,10 +71,7 @@ const buildBank = async () => {
     || (a.source === b.source ? 0 : a.source === 'tila' ? -1 : 1)
     || a.sortA - b.sortA || a.sortB - b.sortB || a.title.localeCompare(b.title));
   items.forEach((it, i) => { it.no = i + 1; delete it.sortA; delete it.sortB; });
-  const counts = new Map();
-  for (const it of items) counts.set(it.topic, (counts.get(it.topic) || 0) + 1);
-  const topics = TOPIC_ORDER.filter((t) => counts.has(t)).map((t) => ({ name: t, count: counts.get(t), first: items.find((x) => x.topic === t).no }));
-  return { items, topics, tilaCount: tila.length, codeforcesCount: cf.problems.length };
+  return { items, tilaCount: tila.length, codeforcesCount: cf.problems.length };
 };
 
 router.get('/', async (req, res) => {
@@ -114,9 +111,18 @@ router.get('/', async (req, res) => {
     const total = list.length;
     const pages = Math.max(1, Math.ceil(total / limit));
     const items = list.slice((page - 1) * limit, page * limit).map((it) => ({ ...it, status: statusOf(it) }));
+
+    // Topic sidebar counts follow the selected source tab (NextGen vs Codeforces),
+    // not the whole bank. `first` is the topic's first problem number in that tab.
+    const srcItems = source ? bank.items.filter((it) => it.source === source) : bank.items;
+    const srcCounts = new Map();
+    for (const it of srcItems) srcCounts.set(it.topic, (srcCounts.get(it.topic) || 0) + 1);
+    const topics = TOPIC_ORDER.filter((t) => srcCounts.has(t))
+      .map((t) => ({ name: t, count: srcCounts.get(t), first: srcItems.find((x) => x.topic === t).no }));
+
     res.json({
       items, total, page: Math.min(page, pages), pages, limit,
-      topics: bank.topics, tilaCount: bank.tilaCount, codeforcesCount: bank.codeforcesCount,
+      topics, tilaCount: bank.tilaCount, codeforcesCount: bank.codeforcesCount,
       handle: me?.codeforcesHandle || null, codeforcesStatusKnown: Boolean(cfSolved)
     });
   } catch (err) {

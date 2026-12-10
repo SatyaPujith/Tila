@@ -12,26 +12,33 @@ const PROJECT_FIELDS = [
 ];
 const SNIPPET_FIELDS = ['id', 'title', 'code', 'language', 'explanation', 'tags', 'createdAt', 'complexity'];
 
-const cleanRoadmaps = (roadmaps) => roadmaps.map(roadmap => {
-  const nodes = Array.isArray(roadmap?.nodes) ? roadmap.nodes : [];
-  const links = Array.isArray(roadmap?.links) ? roadmap.links : [];
-  return {
-    id: String(roadmap?.id || ''),
-    title: String(roadmap?.title || ''),
-    description: String(roadmap?.description || ''),
-    nodes: nodes.map(n => ({
-      id: String(n?.id || ''),
-      label: String(n?.label || ''),
-      type: String(n?.type || 'concept'),
-      status: String(n?.status || 'locked')
-    })),
-    links: links.map(l => ({
-      source: String(l?.source || ''),
-      target: String(l?.target || '')
-    })),
-    progress: Number(roadmap?.progress) || 0
-  };
-});
+// Roadmap documents from the separate Roadmap collection use `topic`; the
+// embedded copy uses `title`. A single object (older clients) is wrapped into
+// an array — older Mongoose versions fail to cast a bare object into a
+// document array ("Cast to embedded failed ... at path roadmaps").
+const cleanRoadmaps = (input) => {
+  const list = Array.isArray(input) ? input : (input && typeof input === 'object' ? [input] : []);
+  return list.map(roadmap => {
+    const nodes = Array.isArray(roadmap?.nodes) ? roadmap.nodes : [];
+    const links = Array.isArray(roadmap?.links) ? roadmap.links : [];
+    return {
+      id: String(roadmap?.id || roadmap?._id || ''),
+      title: String(roadmap?.title || roadmap?.topic || ''),
+      description: String(roadmap?.description || ''),
+      nodes: nodes.map(n => ({
+        id: String(n?.id || ''),
+        label: String(n?.label || ''),
+        type: String(n?.type || 'concept'),
+        status: String(n?.status || 'locked')
+      })),
+      links: links.map(l => ({
+        source: String(l?.source || ''),
+        target: String(l?.target || '')
+      })),
+      progress: Number(roadmap?.progress) || 0
+    };
+  });
+};
 
 // Get all projects for user
 router.get('/', authMiddleware, async (req, res) => {
@@ -63,7 +70,7 @@ router.post('/', authMiddleware, async (req, res) => {
     if (typeof fields.title !== 'string' || !fields.title.trim() || fields.title.length > 200) {
       return res.status(400).json({ error: 'Project title is required (max 200 characters)' });
     }
-    if (Array.isArray(fields.roadmaps)) fields.roadmaps = cleanRoadmaps(fields.roadmaps);
+    if (fields.roadmaps !== undefined) fields.roadmaps = cleanRoadmaps(fields.roadmaps);
 
     const project = new Project({ ...fields, userId: req.userId });
     await project.save();
@@ -81,7 +88,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (fields.title !== undefined && (typeof fields.title !== 'string' || fields.title.length > 200)) {
       return res.status(400).json({ error: 'Invalid project title' });
     }
-    if (Array.isArray(fields.roadmaps)) fields.roadmaps = cleanRoadmaps(fields.roadmaps);
+    if (fields.roadmaps !== undefined) fields.roadmaps = cleanRoadmaps(fields.roadmaps);
 
     const project = await Project.findOneAndUpdate(
       { _id: req.params.id, userId: req.userId },

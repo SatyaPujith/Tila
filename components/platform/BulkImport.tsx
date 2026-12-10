@@ -27,7 +27,7 @@ const saveBlob = (blob: Blob, name: string) => {
 const wordTemplate = () => {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const intro = [
-    'TILA question import template. Write one block per question; start each with "Title:" (a line with --- between questions is optional).',
+    'NextGen Scholars question import template. Write one block per question; start each with "Title:" (a line with --- between questions is optional).',
     'Insert pictures exactly where they belong (Insert > Pictures, or paste). Test inputs/outputs must be plain text.',
     ''
   ];
@@ -42,7 +42,7 @@ const wordTemplate = () => {
     '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
     'word/document.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`)
   };
-  saveBlob(new Blob([zipSync(files) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'tila-questions-template.docx');
+  saveBlob(new Blob([zipSync(files) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'nextgen-questions-template.docx');
 };
 
 const imageCount = (it: ParsedItem) => {
@@ -212,8 +212,8 @@ export const BulkImportModal: React.FC<{ notify: Notify; onClose: (createdIds: s
           <div className="flex-1" />
           <span className="text-zinc-500">Templates:</span>
           <Btn size="sm" variant="outline" onClick={wordTemplate}><FileText className="w-3.5 h-3.5" />Word</Btn>
-          <Btn size="sm" variant="outline" onClick={() => downloadXlsx('tila-questions-template.xlsx', [SHEET_COLUMNS, SHEET_EXAMPLE], { sheetName: 'Questions' })}><FileSpreadsheet className="w-3.5 h-3.5" />Excel</Btn>
-          <Btn size="sm" variant="outline" onClick={() => saveBlob(new Blob([TEXT_TEMPLATE], { type: 'text/plain' }), 'tila-questions-template.txt')}><FileText className="w-3.5 h-3.5" />Text</Btn>
+          <Btn size="sm" variant="outline" onClick={() => downloadXlsx('nextgen-questions-template.xlsx', [SHEET_COLUMNS, SHEET_EXAMPLE], { sheetName: 'Questions' })}><FileSpreadsheet className="w-3.5 h-3.5" />Excel</Btn>
+          <Btn size="sm" variant="outline" onClick={() => saveBlob(new Blob([TEXT_TEMPLATE], { type: 'text/plain' }), 'nextgen-questions-template.txt')}><FileText className="w-3.5 h-3.5" />Text</Btn>
         </div>
         <button onClick={() => setShowHelp(!showHelp)} className="mt-3 flex items-center gap-1 text-xs text-zinc-400 hover:text-white">
           {showHelp ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}How to format the file

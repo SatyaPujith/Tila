@@ -138,7 +138,7 @@ export const generateDevResponse = async (
   allEditorFiles: StudyFile[] = []
 ) => {
   
-  let systemInstruction = `You are TILA, an AI Coding Tutor and mentor. You help developers learn programming in a natural, conversational way.
+  let systemInstruction = `You are the NextGen Scholars AI tutor, an AI Coding Tutor and mentor. You help developers learn programming in a natural, conversational way.
 
 CRITICAL RULES (ALWAYS FOLLOW THESE):
 - If user asks for code, ALWAYS provide the code immediately - NO EXCEPTIONS
@@ -230,98 +230,6 @@ export interface CodeExecutionResult {
     expectedSpaceComplexity?: string;
     testResults?: { input: string; expected: string; actual: string; passed: boolean }[];
 }
-
-export const runCodeSimulation = async (
-    code: string, 
-    language: string, 
-    mode: ExecutionMode = ExecutionMode.SCRIPT,
-    testCases?: TestCase[]
-): Promise<string> => {
-    let prompt = "";
-    
-    if (testCases && testCases.length > 0) {
-        // Run with test cases - clean, simple format
-        const testCaseStr = testCases.map((tc, i) => 
-            `Test ${i + 1}: Input: ${tc.input}, Expected: ${tc.expectedOutput}`
-        ).join('\n');
-        
-        prompt = `Act as a ${language} compiler. Execute this code with the test cases.
-
-TEST CASES:
-${testCaseStr}
-
-CRITICAL: Respond ONLY with test results. NO code, NO analysis, NO explanations, NO extra text.
-
-FORMAT (EXACTLY):
-🧪 TEST RESULTS
-${testCases.map((_, i) => `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Test ${i + 1}: ✅ PASS or ❌ FAIL
-Input    → [value]
-Expected → [value]  
-Actual   → [value]`).join('\n')}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📊 SUMMARY
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Result: ✅ ALL PASSED or ❌ X/Y FAILED
-Time Complexity: O(?)
-Space Complexity: O(?)
-
-CODE TO EXECUTE (${language}):
-${code}`;
-    } else if (mode === ExecutionMode.FUNCTION) {
-        prompt = `Act as a ${language} compiler. Execute this function with sample inputs.
-
-Create 3 test cases and run them. CRITICAL: Respond ONLY with results. NO code, NO analysis, NO explanations.
-
-FORMAT (EXACTLY):
-🧪 TEST RESULTS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Test 1: ✅ PASS or ❌ FAIL
-Input  → [value]
-Output → [value]
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Test 2: ✅ PASS or ❌ FAIL
-Input  → [value]
-Output → [value]
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Test 3: ✅ PASS or ❌ FAIL
-Input  → [value]
-Output → [value]
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📊 SUMMARY
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Result: ✅ Code works correctly or ❌ Has errors
-Time Complexity: O(?)
-Space Complexity: O(?)
-
-CODE TO EXECUTE (${language}):
-${code}`;
-    } else {
-        prompt = `Act as a ${language} compiler. Execute this code and show the output.
-If there are errors, show them clearly. CRITICAL: NO code, NO analysis, NO explanations.
-
-FORMAT (EXACTLY):
-📤 OUTPUT
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-[actual program output here]
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📊 SUMMARY
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Result: ✅ Success or ❌ Error: [brief description]
-Time Complexity: O(?)
-Space Complexity: O(?)
-
-CODE TO EXECUTE (${language}):
-${code}`;
-    }
-
-    const response = await withRetry(() => callGeminiAPI(prompt));
-
-    return response.candidates?.[0]?.content?.parts?.[0]?.text || "No output generated.";
-};
 
 // ---------- Real execution (server sandbox, onlinecompiler.io) ----------
 

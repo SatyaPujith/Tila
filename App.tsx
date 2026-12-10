@@ -5,20 +5,26 @@ import { SnippetsLibrary, FilesLibrary } from './components/Notebook';
 import { ProfilePage } from './components/ProfilePage';
 import { PublicProfilePage } from './components/PublicProfilePage';
 import { AppMode, CodeSnippet, Message, MessageRole, StudyFile, ViewState, AuthStage, User, ExplanationStyle, CodingChallenge, GraphData, ProgrammingLanguage, Project, CallStatus, CommunityPost, ExecutionMode } from './types';
-import { generateDevResponse, generateCodingChallenges, generateRoadmapData, runCodeSimulation, runCodeForReal, generateSyllabusContent, convertCodeLanguage, validateChallengeSolution, generateChallengesFromDocument, callGeminiAPI } from './services/geminiService';
+import { generateDevResponse, generateCodingChallenges, generateRoadmapData, runCodeForReal, generateSyllabusContent, convertCodeLanguage, validateChallengeSolution, generateChallengesFromDocument, callGeminiAPI } from './services/geminiService';
 import { decodeAudioData, playAudioBuffer } from './services/audioUtils';
 import { apiService } from './services/apiService';
 import { textToSpeech, playAudioBlob, startSpeechRecognition, getAgentId } from './services/elevenLabsService';
 import { Terminal, Plus, ArrowRight, X, File as FileIcon, Map, Code2, Heart, GitFork, Tag, ArrowLeft, Mail, Lock, User as UserIcon, Users, MessageSquare, Code, Trophy, Play, Send, FileText, Check, Sparkles } from 'lucide-react';
 import { LandingPage } from './components/LandingPage';
+import { ThemeToggle } from './components/ThemeToggle';
+import { Logo } from './components/Logo';
 import { PlatformHome } from './components/platform/PlatformHome';
 import { Select } from './components/platform/ui';
 import { platformApi } from './services/platformApi';
 // PDF.js and mammoth are large and only needed when a document is uploaded, so they
 // are loaded on demand instead of being part of the initial bundle.
 const loadPdfJs = async () => {
-  const pdfjsLib = await import('pdfjs-dist');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+  const [pdfjsLib, worker] = await Promise.all([
+    import('pdfjs-dist'),
+    // Bundled with the app (served from our own origin) instead of a CDN.
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+  ]);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = worker.default;
   return pdfjsLib;
 };
 const loadMammoth = async () => (await import('mammoth')).default;
@@ -28,7 +34,7 @@ const BOILERPLATES: Record<ProgrammingLanguage, Record<ExecutionMode, string>> =
     [ProgrammingLanguage.PYTHON]: {
         [ExecutionMode.SCRIPT]: `# Main Entry Point
 def main():
-    print("Hello from TILA AI Python!")
+    print("Hello from NextGen Scholars Python!")
     # Write your code here
 
 if __name__ == "__main__":
@@ -47,7 +53,7 @@ if __name__ == "__main__":
     [ProgrammingLanguage.JAVASCRIPT]: {
         [ExecutionMode.SCRIPT]: `// Main Script Entry Point
 function main() {
-    console.log("Hello from TILA AI JS!");
+    console.log("Hello from NextGen Scholars JS!");
     // Write your code here
 }
 
@@ -65,7 +71,7 @@ function solution(arr) {
     [ProgrammingLanguage.TYPESCRIPT]: {
         [ExecutionMode.SCRIPT]: `// Main Script Entry Point
 const main = (): void => {
-    console.log("Hello from TILA AI TS!");
+    console.log("Hello from NextGen Scholars TS!");
     // Write your code here
 };
 
@@ -86,7 +92,7 @@ function solution(arr: number[]): number[] {
 using namespace std;
 
 int main() {
-    cout << "Hello from TILA AI C++" << endl;
+    cout << "Hello from NextGen Scholars C++" << endl;
     // Write your code here
     return 0;
 }`,
@@ -106,7 +112,7 @@ int solution(vector<int>& arr) {
     [ProgrammingLanguage.JAVA]: {
         [ExecutionMode.SCRIPT]: `public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello from TILA AI Java!");
+        System.out.println("Hello from NextGen Scholars Java!");
         // Write your code here
     }
 }`,
@@ -481,9 +487,7 @@ const ProjectDashboard = ({ projects, onCreateProject, onSelectProject, onRename
              <div className="max-w-6xl mx-auto">
                  <div className="flex items-center justify-between mb-12">
                      <div className="flex items-center gap-3">
-                         <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center shadow-lg shadow-violet-900/20">
-                            <Terminal className="w-6 h-6 text-white" />
-                         </div>
+                         <Logo className="w-10 h-10" />
                          <div>
                              <h1 className="text-2xl font-bold tracking-tight">AI Tutor Lab</h1>
                              <p className="text-xs text-zinc-500">Personal notebooks with the AI tutor and editor</p>
@@ -495,6 +499,8 @@ const ProjectDashboard = ({ projects, onCreateProject, onSelectProject, onRename
                          )}
                      </div>
                      
+                     <div className="flex items-center gap-2">
+                     <ThemeToggle className="w-9 h-9" />
                      {/* User Profile Trigger */}
                      <div onClick={onShowProfile} className="flex items-center gap-3 cursor-pointer group p-2 hover:bg-zinc-900 rounded-xl transition-colors">
                         <div className="text-right hidden sm:block">
@@ -504,6 +510,7 @@ const ProjectDashboard = ({ projects, onCreateProject, onSelectProject, onRename
                         <div className="w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 group-hover:border-violet-500 group-hover:text-white transition-all">
                             <UserIcon className="w-5 h-5" />
                         </div>
+                     </div>
                      </div>
                  </div>
 
@@ -588,11 +595,9 @@ const LoginScreen = ({ onLogin, onRegister, onBack, error, isLoading }: { onLogi
                     <ArrowLeft className="w-4 h-4" /> Back
                 </button>
                 <div className="text-center mb-8 mt-6">
-                     <div className="w-12 h-12 rounded-xl bg-violet-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-violet-900/20">
-                        <Terminal className="w-6 h-6 text-white" />
-                     </div>
+                     <Logo className="w-16 h-16 mx-auto mb-4" />
                      <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
-                     <p className="text-zinc-500 text-sm">Sign in to your TILA AI account</p>
+                     <p className="text-zinc-500 text-sm">Sign in to the NextGen Scholars coding platform</p>
                 </div>
                 <div className="space-y-4">
                     {error && (
@@ -670,7 +675,7 @@ const RegisterScreen = ({ onRegister, onLogin, onBack, error, isLoading, invite 
                         <Plus className="w-6 h-6" />
                      </div>
                      <h2 className="text-2xl font-bold text-white">Create Account</h2>
-                     <p className="text-zinc-500 text-sm">{invite ? 'You have been invited to join your college on TILA AI' : 'Join the TILA AI Developer Community'}</p>
+                     <p className="text-zinc-500 text-sm">{invite ? 'You have been invited to join your college on the NextGen Scholars coding platform' : 'Join the coding platform by NextGen Scholars'}</p>
                 </div>
                 {invite ? (
                     <div className="mb-4 px-4 py-3 rounded-lg bg-violet-950/40 border border-violet-700/50 text-sm text-violet-100">
@@ -1639,7 +1644,7 @@ export default function App() {
         setInviteToken(null);
         setInviteInfo(null);
         await loadUserData(false);
-        showNotification(`Welcome to TILA AI, ${name}!`, 'success');
+        showNotification(`Welcome to NextGen Scholars, ${name}!`, 'success');
         return;
       } catch (error: any) {
         lastError = error;
@@ -1838,7 +1843,10 @@ export default function App() {
   };
 
   const handleBackToDashboard = async () => {
-      // Save current state to project (including challenges and roadmaps for isolation)
+      // Save current state to project (including challenges for isolation).
+      // Roadmaps are NOT saved here: they live in the Roadmap collection
+      // (see handleSaveRoadmap) and embedding those documents in the Project
+      // fails Mongoose casting on the embedded roadmaps schema.
       if (activeProjectId) {
           const updatedProject = { 
               files, 
@@ -1847,7 +1855,6 @@ export default function App() {
               language, 
               snippets, 
               challenges: userChallenges,
-              roadmaps: userRoadmaps,
               lastEdited: new Date() 
           };
           
@@ -2300,18 +2307,27 @@ ${conversationLog}
               return;
           }
           
-          // Convert test cases to the format expected by runCodeSimulation
+          // Test cases in the format runCodeForReal expects
           const formattedTestCases = testCases?.map(tc => ({
               input: tc.input,
               expectedOutput: tc.expectedOutput
           }));
           
-          // Script mode runs for real in the server sandbox. Function mode (a bare function
-          // with no program around it) and guests keep the AI simulation.
-          const realResult = executionMode === ExecutionMode.SCRIPT && !isGuestMode
-              ? await runCodeForReal(codeContent, codeLanguage, formattedTestCases)
-              : null;
-          const result = realResult ?? await runCodeSimulation(codeContent, codeLanguage, executionMode, formattedTestCases);
+          // Code only ever runs for real, in the isolated server sandbox. It is never
+          // "run" by the AI: invented output for file listings or environment variables
+          // looks like system access.
+          if (isGuestMode || !localStorage.getItem('token')) {
+              setEditorOutput('🔒 Sign in to run code.\n\nCode runs in an isolated sandbox with no network access and strict time and memory limits.');
+              setIsRunningCode(false);
+              return;
+          }
+          if (executionMode !== ExecutionMode.SCRIPT) {
+              setEditorOutput('Function mode code can\'t run on its own (nothing reads the input or calls the function).\n\nSwitch to Script mode and call your function from the main program to run it.');
+              setIsRunningCode(false);
+              return;
+          }
+          const result = await runCodeForReal(codeContent, codeLanguage, formattedTestCases)
+              ?? '❌ Code execution is not available right now. Please try again later.';
           setEditorOutput(result);
           
           // ONLY validate if there's a current challenge (not for regular files)
@@ -2611,7 +2627,7 @@ ${conversationLog}
 
   const handleDownloadProject = () => {
       const projectContent = `
-# TILA AI Notebook Export
+# NextGen Scholars Notebook Export
 Date: ${new Date().toLocaleDateString()}
 
 ## Files
@@ -2633,7 +2649,7 @@ ${code}
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tila-ai-notebook-${Date.now()}.md`;
+      a.download = `nextgen-scholars-notebook-${Date.now()}.md`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2809,7 +2825,8 @@ ${code}
                       snippets,
                       editorFiles: files, // Save editor files to database
                       challenges: userChallenges,
-                      roadmaps: userRoadmaps,
+                      // Roadmaps stay in the Roadmap collection; embedding them
+                      // here breaks the update (Mongoose CastError on roadmaps).
                       lastEdited: new Date()
                   });
                   console.log('Project auto-saved');

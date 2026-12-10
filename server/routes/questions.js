@@ -130,7 +130,7 @@ router.get('/manage', authorize('questions:create', 'questions:read:college'), a
     if (search) filter.title = new RegExp(escapeRegex(search), 'i');
     const items = await Question.find(filter).sort({ updatedAt: -1 }).limit(500)
       .populate('createdBy', 'name').lean();
-    res.json(items.map((q) => ({ ...toSummary(q), createdByName: q.createdBy?.name || 'TILA' })));
+    res.json(items.map((q) => ({ ...toSummary(q), createdByName: q.createdBy?.name || 'NextGen Scholars' })));
   } catch (error) {
     sendError(res, error);
   }

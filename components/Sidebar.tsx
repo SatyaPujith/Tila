@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Terminal, Upload, File, Trash2, Code2, Map, Trophy, Users, BookOpen, LayoutGrid, LogOut, Download, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { StudyFile, ViewState, User } from '../types';
+import { ThemeToggle } from './ThemeToggle';
+import { Logo } from './Logo';
 
 interface SidebarProps {
   files: StudyFile[];
@@ -47,10 +49,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className={`h-12 flex items-center border-b border-zinc-800/50 ${isCollapsed ? 'justify-center px-1' : 'justify-between px-3'}`}>
         {!isCollapsed && (
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-violet-600 flex items-center justify-center">
-              <Terminal className="w-3.5 h-3.5 text-white" />
+            <Logo className="w-6 h-6" />
+            <div className="leading-tight">
+              <div className="text-sm font-bold text-white">NextGen Scholars</div>
+              <div className="text-[8px] font-semibold uppercase tracking-[0.2em] text-zinc-500">Coding Platform</div>
             </div>
-            <span className="text-sm font-bold text-white">TILA AI</span>
           </div>
         )}
         <button 
@@ -168,6 +171,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button onClick={onShowProfile} className="w-9 h-9 rounded-lg bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-white focus:outline-none active:outline-none active:ring-0" title="Profile">
               <span className="font-mono font-bold text-[9px]">{user?.name?.charAt(0) || 'U'}</span>
             </button>
+            <ThemeToggle className="w-9 h-9" />
           </div>
         ) : (
           <>
@@ -185,9 +189,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-[9px] text-zinc-600">{user?.rank}</span>
                 </div>
               </div>
-              <button onClick={(e) => { e.stopPropagation(); onLogout(); }} className="text-zinc-600 hover:text-white focus:outline-none active:outline-none active:ring-0">
-                <LogOut className="w-3 h-3" />
-              </button>
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <ThemeToggle className="w-6 h-6" />
+                <button onClick={(e) => { e.stopPropagation(); onLogout(); }} className="text-zinc-600 hover:text-white focus:outline-none active:outline-none active:ring-0">
+                  <LogOut className="w-3 h-3" />
+                </button>
+              </div>
             </div>
           </>
         )}

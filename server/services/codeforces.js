@@ -27,7 +27,7 @@ const call = (method, params = {}) => {
     const url = `${BASE}/${method}?${new URLSearchParams(params)}`;
     let res;
     try {
-      res = await fetch(url, { headers: { 'User-Agent': 'TILA-AI (college coding platform)' }, signal: AbortSignal.timeout(30_000) });
+      res = await fetch(url, { headers: { 'User-Agent': 'NextGenScholars (college coding platform)' }, signal: AbortSignal.timeout(30_000) });
     } catch {
       throw new CodeforcesError('Codeforces is not reachable right now. Please try again later.', 503);
     }
