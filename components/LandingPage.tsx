@@ -378,11 +378,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openR
                                         {/* Chat Panel */}
                                         <div className="w-1/2 flex flex-col border-r border-zinc-800">
                                             <div className="p-3 border-b border-zinc-800 flex items-center gap-2">
-                                                <div className="w-7 h-7 rounded-lg bg-violet-600/20 flex items-center justify-center">
-                                                    <MessageSquare className="w-3.5 h-3.5 text-violet-400" />
+                                                <div className="w-7 h-7 rounded-lg bg-violet-600/20 flex items-center justify-center border border-violet-500/30">
+                                                    <MessageSquare className="w-3.5 h-3.5 text-white-600 dark:text-violet-400" />
                                                 </div>
-                                                <span className="text-xs font-bold text-white">AI Tutor</span>
-                                                <span className="ml-auto px-2 py-0.5 rounded bg-green-500/20 text-green-400 text-[9px] font-bold">ONLINE</span>
+                                                <span className="text-xs font-bold text-black-900 dark:text-green">AI Tutor</span>
+                                                <span className="ml-auto px-2 py-0.5 rounded bg-green-500/20 text-green-600 dark:text-white-400 text-[9px] font-bold border border-green-500/30">ONLINE</span>
                                             </div>
                                             <div className="flex-1 p-3 overflow-y-auto">
                                                 {typedText && (

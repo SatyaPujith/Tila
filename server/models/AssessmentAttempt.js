@@ -2,8 +2,12 @@ import mongoose from 'mongoose';
 
 const answerSchema = new mongoose.Schema({
   questionId: { type: mongoose.Schema.Types.ObjectId, required: true },
+  type: { type: String, enum: ['coding', 'mcq'], default: 'coding' },
+  // For coding questions
   language: { type: String, default: 'python' },
   code: { type: String, default: '' },
+  // For MCQ questions
+  selectedOption: { type: Number, default: null }, // Index of selected option (0-based)
   savedAt: { type: Date, default: null }
 }, { _id: false });
 

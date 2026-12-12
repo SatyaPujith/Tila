@@ -3,7 +3,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Terminal, LayoutDashboard, Code2, School, ClipboardList, BookOpen, LineChart, Trophy, Users, Upload, Link2, Building2,
-  Database, Activity, ScrollText, LogOut, FlaskConical, Settings, Layers, PanelLeftClose, PanelLeft
+  Database, Activity, ScrollText, LogOut, FlaskConical, Settings, Layers, PanelLeftClose, PanelLeft, User
 } from 'lucide-react';
 import { loader } from '@monaco-editor/react';
 import { platformApi } from '../../services/platformApi';
@@ -12,6 +12,7 @@ import { Btn, Modal, Notify, Spinner, cx } from './ui';
 import { ChangePasswordForm } from './shared';
 import { ThemeToggle } from '../ThemeToggle';
 import { Logo } from '../Logo';
+import { ProfilePage } from '../ProfilePage';
 
 // Each role's workspace is a separate chunk, so the first screen loads less code.
 const StudentWorkspace = lazy(() => import('./StudentWorkspace').then((m) => ({ default: m.StudentWorkspace })));
@@ -110,6 +111,7 @@ export const PlatformHome: React.FC<{
   });
   useEffect(() => { localStorage.setItem('tila:sidebarCollapsed', collapsed ? '1' : '0'); }, [collapsed]);
   const [settings, setSettings] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   // Students and lecturers keep the original AI Lab (tutor + editor notebooks).
   const labAllowed = (role === 'student' || role === 'lecturer') && user.college?.features?.aiTutor !== false;
 
@@ -180,15 +182,33 @@ export const PlatformHome: React.FC<{
         <div className={cx('border-t border-zinc-800/70', collapsed ? 'p-2 flex flex-col items-center gap-1' : 'p-3')}>
           {collapsed ? (
             <>
-              <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold" title={`${user.name} · ${user.email}`}>{user.name?.[0]?.toUpperCase() || '?'}</div>
+              <button 
+                onClick={() => setShowProfile(true)} 
+                className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold hover:scale-105 transition-transform cursor-pointer" 
+                title={`${user.name} - View Profile`}
+              >
+                {user.name?.[0]?.toUpperCase() || '?'}
+              </button>
               <ThemeToggle className="w-8 h-8" />
               <button onClick={() => setSettings(true)} title="Settings" className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900"><Settings className="w-4 h-4" /></button>
               <button onClick={onLogout} title="Sign out" className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900"><LogOut className="w-4 h-4" /></button>
             </>
           ) : (
             <>
-              <div className="text-xs font-semibold text-white truncate">{user.name}</div>
-              <div className="text-[10px] text-zinc-500 truncate">{user.college ? `${user.college.name} (${user.college.code})` : role === 'super_admin' ? 'All colleges' : 'Independent learner'}</div>
+              <button 
+                onClick={() => setShowProfile(true)}
+                className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-zinc-900/50 transition-colors group cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold group-hover:scale-105 transition-transform">
+                  {user.name?.[0]?.toUpperCase() || '?'}
+                </div>
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="text-xs font-semibold text-white truncate">{user.name}</div>
+                  <div className="text-[10px] text-zinc-500 truncate">View Profile</div>
+                </div>
+                <User className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-400" />
+              </button>
+              <div className="text-[10px] text-zinc-500 truncate mt-1">{user.college ? `${user.college.name} (${user.college.code})` : role === 'super_admin' ? 'All colleges' : 'Independent learner'}</div>
               <div className="flex items-center gap-1 mt-2">
                 <ThemeToggle className="w-8 h-8" />
                 <Btn size="sm" variant="ghost" onClick={() => setSettings(true)}><Settings className="w-3.5 h-3.5" />Settings</Btn>
@@ -215,12 +235,51 @@ export const PlatformHome: React.FC<{
               <div className="text-[11px] text-zinc-600 mt-1">College, role, department and batch are managed by your college administrator.</div>
             </div>
             {role === 'student' && (
-              <label className="flex items-center gap-2 text-sm text-zinc-300">
-                <input type="checkbox" checked={user.leaderboardOptIn !== false} onChange={async (e) => {
-                  try { await platformApi.setLeaderboardOptIn(e.target.checked); onUserChange({ leaderboardOptIn: e.target.checked }); notify('Saved', 'success'); } catch (err: any) { notify(err.message, 'error'); }
-                }} />
-                Show me on the global leaderboard
-              </label>
+              <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-3">
+                <label className="flex items-start gap-3 text-sm cursor-pointer group">
+                  <div className="relative flex-shrink-0 mt-0.5">
+                    
+<input
+  type="checkbox"
+  checked={user.leaderboardOptIn !== false}
+  onChange={async (e) => {
+    const checked = e.target.checked;
+    try {
+      await platformApi.setLeaderboardOptIn(checked);
+      onUserChange({ leaderboardOptIn: checked });
+      notify(
+        checked
+          ? 'You will appear on the global leaderboard'
+          : 'You are hidden from the global leaderboard',
+        'success'
+      );
+    } catch (err: any) {
+      notify(err.message, 'error');
+    }
+  }}
+  className="appearance-none w-5 h-5 rounded border-2
+    border-zinc-700 bg-zinc-900 cursor-pointer
+    checked:bg-violet-600 checked:border-violet-600
+    [background-image:none]
+    checked:[background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22white%22%3E%3Cpath d=%22M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%22/%3E%3C/svg%3E')]
+    focus:ring-2 focus:ring-violet-500
+    focus:ring-offset-2 focus:ring-offset-black
+    transition-all"
+/>
+
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-zinc-200 font-medium group-hover:text-white transition-colors">
+                      Show me on the global leaderboard
+                    </div>
+                    <div className="text-xs text-zinc-500 mt-0.5">
+                      {user.leaderboardOptIn !== false 
+                        ? '✓ Your profile is visible. Others can see your rank and progress.' 
+                        : '✗ Your profile is hidden. Only you can see your stats.'}
+                    </div>
+                  </div>
+                </label>
+              </div>
             )}
             <div>
               <div className="text-sm font-semibold text-white mb-2">Change password</div>
@@ -228,6 +287,14 @@ export const PlatformHome: React.FC<{
             </div>
           </div>
         </Modal>
+      )}
+      {showProfile && (
+        <ProfilePage 
+          user={user} 
+          onClose={() => setShowProfile(false)} 
+          showNotification={notify} 
+          setUser={onUserChange}
+        />
       )}
     </div>
   );

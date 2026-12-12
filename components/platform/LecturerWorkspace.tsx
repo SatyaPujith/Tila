@@ -5,7 +5,7 @@ import {
   Badge, Btn, Card, CheckList, Empty, Field, Markdown, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, Tabs,
   DateTimeInput, RichTextArea, TextArea, TextInput, downloadCsv, fmtDate, toLocalInput, useLoad, cx
 } from './ui';
-import { QuestionManager, QuestionEditor } from './QuestionManager';
+import { QuestionManager, QuestionEditor, MCQEditor } from './QuestionManager';
 import { AudiencePicker, LeaderboardPanel } from './shared';
 import { LANGUAGE_LABELS } from './coding';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
@@ -60,7 +60,7 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
     proctoring: { requireFullscreen: true, blockMultipleScreens: true, disableCopyPaste: true, detectAiExtensions: true, maxViolations: 5 }
   });
   const [busy, setBusy] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<'coding' | 'mcq' | false>(false);
   const [pickerKey, setPickerKey] = useState(0);
   const { data: topicData } = useLoad(() => platformApi.questions.topics(), [], 'questions:topics');
   const topicList: string[] = (topicData as any)?.topics?.map((t: any) => t.topic) || [];
@@ -87,7 +87,7 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
         ...a,
         startAt: new Date(a.startAt).toISOString(),
         endAt: new Date(a.endAt).toISOString(),
-        questions: a.questions.map((q: any) => ({ questionId: q.questionId, marks: Number(q.marks) }))
+        questions: a.questions.map((q: any) => ({ questionId: q.questionId, marks: Number(q.marks), type: q.type || 'coding' }))
       };
       const saved = id ? await platformApi.assessments.update(id, body) : await platformApi.assessments.create(body);
       if (publish) await platformApi.assessments.publish(saved._id);
@@ -158,6 +158,7 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
                   <div key={q.questionId} className="flex items-center gap-2 border border-zinc-800 rounded-lg px-2 py-1.5">
                     <span className="text-xs text-zinc-500 w-5">{i + 1}.</span>
                     <span className="flex-1 text-sm text-white truncate">{q.title}</span>
+                    <Badge tone={q.type === 'mcq' ? 'sky' : 'violet'}>{q.type === 'mcq' ? 'MCQ' : 'Coding'}</Badge>
                     <Badge tone={q.scope}>{q.scope}</Badge>
                     <TextInput type="number" min={0} value={q.marks} onChange={(e) => set({ questions: a.questions.map((x: any, j: number) => (j === i ? { ...x, marks: e.target.value } : x)) })} className="!w-20 !py-1 !text-xs" />
                     <button onClick={() => move(i, -1)} className="text-zinc-500 hover:text-white"><ArrowUp className="w-3.5 h-3.5" /></button>
@@ -169,21 +170,35 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
             )}
           </Card>
           <Card title="Add from question bank" actions={
-            <Btn size="sm" onClick={() => setCreating(true)}><Plus className="w-3 h-3" />Create new question</Btn>
+            <div className="flex gap-2">
+              <Btn size="sm" variant="outline" onClick={() => setCreating('mcq')}><Plus className="w-3 h-3" />New MCQ</Btn>
+              <Btn size="sm" onClick={() => setCreating('coding')}><Plus className="w-3 h-3" />New coding question</Btn>
+            </div>
           }>
             <QuestionPicker key={pickerKey} selected={a.questions.map((q: any) => String(q.questionId))}
-              onAdd={(q) => set({ questions: [...a.questions, { questionId: q.id, title: q.title, topic: q.topic, difficulty: q.difficulty, scope: q.scope, marks: marksFor(q.difficulty) }] })} />
+              onAdd={(q) => set({ questions: [...a.questions, { questionId: q.id, title: q.title, topic: q.topic, difficulty: q.difficulty, scope: q.scope, type: q.type || 'coding', marks: marksFor(q.difficulty) }] })} />
           </Card>
         </div>
       </div>
-      {creating && (
+      {creating === 'coding' && (
         <QuestionEditor id={null} forAssessment topics={topicList.length ? topicList : ['Arrays']} notify={notify}
           onClose={(_changed, saved) => {
             setCreating(false);
             setPickerKey((k) => k + 1);
             if (saved) setA((cur: any) => cur.questions.some((x: any) => String(x.questionId) === saved.id) ? cur : {
               ...cur,
-              questions: [...cur.questions, { questionId: saved.id, title: saved.title, topic: saved.topic, difficulty: saved.difficulty, scope: 'college', marks: marksFor(saved.difficulty) }]
+              questions: [...cur.questions, { questionId: saved.id, title: saved.title, topic: saved.topic, difficulty: saved.difficulty, scope: 'college', type: saved.type || 'coding', marks: marksFor(saved.difficulty) }]
+            });
+          }} />
+      )}
+      {creating === 'mcq' && (
+        <MCQEditor id={null} forAssessment topics={topicList.length ? topicList : ['Arrays']} notify={notify}
+          onClose={(_changed, saved) => {
+            setCreating(false);
+            setPickerKey((k) => k + 1);
+            if (saved) setA((cur: any) => cur.questions.some((x: any) => String(x.questionId) === saved.id) ? cur : {
+              ...cur,
+              questions: [...cur.questions, { questionId: saved.id, title: saved.title, topic: saved.topic, difficulty: saved.difficulty, scope: 'college', type: 'mcq', marks: marksFor(saved.difficulty) }]
             });
           }} />
       )}

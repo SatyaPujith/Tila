@@ -23,7 +23,7 @@ export const AssessmentRunner: React.FC<{ attemptId: string; notify: Notify; onE
   const [attempt, setAttempt] = useState<any>(null);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, { language: string; code: string }>>({});
+  const [answers, setAnswers] = useState<Record<string, { type: string; language?: string; code?: string; selectedOption?: number }>>({});
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [offset, setOffset] = useState(0); // serverNow - clientNow
@@ -45,11 +45,15 @@ export const AssessmentRunner: React.FC<{ attemptId: string; notify: Notify; onE
       const a = await platformApi.assessments.attempt(attemptId);
       setOffset(new Date(a.serverNow).getTime() - Date.now());
       setAttempt(a);
-      const initial: Record<string, { language: string; code: string }> = {};
+      const initial: Record<string, any> = {};
       for (const q of a.questions) {
         const saved = a.answers.find((x: any) => String(x.questionId) === String(q.id));
-        const lang = saved?.language || (a.assessment.allowedLanguages.includes('python') ? 'python' : a.assessment.allowedLanguages[0]);
-        initial[q.id] = { language: lang, code: saved?.code ?? starterFor(q, lang) };
+        if (q.type === 'mcq') {
+          initial[q.id] = { type: 'mcq', selectedOption: saved?.selectedOption ?? null };
+        } else {
+          const lang = saved?.language || (a.assessment.allowedLanguages.includes('python') ? 'python' : a.assessment.allowedLanguages[0]);
+          initial[q.id] = { type: 'coding', language: lang, code: saved?.code ?? starterFor(q, lang) };
+        }
       }
       setAnswers(initial);
       if (a.status !== 'in_progress') submittedRef.current = true;
@@ -73,7 +77,14 @@ export const AssessmentRunner: React.FC<{ attemptId: string; notify: Notify; onE
     try {
       for (const id of ids) {
         const a = answersRef.current[id];
-        const r = await platformApi.assessments.saveAnswer(attemptId, { questionId: id, language: a.language, code: a.code });
+        const body: any = { questionId: id, type: a.type };
+        if (a.type === 'mcq') {
+          body.selectedOption = a.selectedOption;
+        } else {
+          body.language = a.language;
+          body.code = a.code;
+        }
+        const r = await platformApi.assessments.saveAnswer(attemptId, body);
         if (r?.serverNow) setOffset(new Date(r.serverNow).getTime() - Date.now());
         setDirty((d) => ({ ...d, [id]: false }));
       }
@@ -192,18 +203,23 @@ export const AssessmentRunner: React.FC<{ attemptId: string; notify: Notify; onE
   const q = attempt.questions[active];
   const ans = answers[q.id];
   const lowTime = remaining < 5 * 60_000;
+  const isMCQ = q.type === 'mcq';
 
-  const setAns = (patch: Partial<{ language: string; code: string }>) => {
+  const setAns = (patch: any) => {
     setAnswers((a) => {
       const cur = a[q.id];
       const next = { ...cur, ...patch };
-      if (patch.language && patch.language !== cur.language && patch.code === undefined) {
+      if (!isMCQ && patch.language && patch.language !== cur.language && patch.code === undefined) {
         if (!isTouched(cur.language, cur.code, starterFor(q, cur.language))) next.code = starterFor(q, patch.language);
       }
       return { ...a, [q.id]: next };
     });
     setDirty((d) => ({ ...d, [q.id]: true }));
     setSaveState('idle');
+  };
+
+  const selectMCQOption = (optionIndex: number) => {
+    setAns({ selectedOption: optionIndex });
   };
 
   const run = async () => {
@@ -255,39 +271,103 @@ export const AssessmentRunner: React.FC<{ attemptId: string; notify: Notify; onE
       </div>
       {proctoring.requireFullscreen && !proctor.fullscreen && <ProctorBlocker reason="fullscreen" violations={proctor.violations} maxViolations={proctoring.maxViolations} />}
       {proctoring.blockMultipleScreens && proctor.multipleScreens && <ProctorBlocker reason="screens" violations={proctor.violations} maxViolations={proctoring.maxViolations} />}
-      <SolverLayout
-        storageKey="assessment"
-        problem={<div className="p-4"><QuestionStatement question={q} showEditorial={false} /></div>}
-        editor={
-          <CodePane
-            language={ans.language}
-            languages={attempt.assessment.allowedLanguages.filter((l: string) => (q.languages || []).includes(l))}
-            onLanguage={(l, c) => setAns(c !== undefined ? { language: l, code: c } : { language: l })}
-            code={ans.code}
-            onCode={(c) => setAns({ code: c })}
-            starterOf={(l) => starterFor(q, l)}
-            allowConvert={!!attempt.assessment.aiAssistAllowed}
-            examMode={proctoring.disableCopyPaste}
-            modelKey={`attempt-${attemptId}-${q.id}`}
-            toolbar={<>
-              <Btn variant="ghost" size="sm" onClick={() => saveDirty()}><Save className="w-3.5 h-3.5" />Save</Btn>
-              <Btn variant="outline" size="sm" loading={running} onClick={run}><Play className="w-3.5 h-3.5" />Run</Btn>
-            </>}
-          />
-        }
-        bottom={
-          <TestPanel
-            samples={q.samples || []}
-            customTests={customTests[q.id] || []}
-            setCustomTests={(t) => setCustomTests({ ...customTests, [q.id]: t })}
-            result={runResult}
-            resultKind="run"
-            busyLabel={running ? 'Running tests...' : undefined}
-            tab={panelTab}
-            setTab={setPanelTab}
-          />
-        }
-      />
+      
+      {isMCQ ? (
+        // MCQ Interface
+        <div className="flex-1 overflow-auto p-6">
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Badge tone="sky">MCQ</Badge>
+                <Badge>{q.difficulty}</Badge>
+                <span className="text-xs text-zinc-500 ml-auto">{q.topic}</span>
+              </div>
+              <h3 className="text-xl font-bold text-white mb-4">{q.title}</h3>
+              <div className="prose prose-invert max-w-none mb-6">
+                <QuestionStatement question={q} showEditorial={false} />
+              </div>
+            </div>
+
+            <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-6">
+              <h4 className="text-sm font-semibold text-zinc-400 mb-4">Select the correct answer:</h4>
+              <div className="space-y-3">
+                {q.options?.map((option: string, i: number) => (
+                  <label
+                    key={i}
+                    className={cx(
+                      'flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all',
+                      ans.selectedOption === i
+                        ? 'border-violet-500 bg-violet-950/30'
+                        : 'border-zinc-800 hover:border-zinc-700 bg-zinc-900/40'
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={`mcq-${q.id}`}
+                      checked={ans.selectedOption === i}
+                      onChange={() => selectMCQOption(i)}
+                      className="mt-1 flex-shrink-0"
+                      disabled={!proctoring.disableCopyPaste}
+                    />
+                    <div className="flex-1">
+                      <div className="text-xs font-semibold text-zinc-500 mb-1">
+                        Option {String.fromCharCode(65 + i)}
+                      </div>
+                      <div className="text-sm text-zinc-200">{option}</div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              {ans.selectedOption !== null && (
+                <div className="mt-4 p-3 bg-emerald-950/30 border border-emerald-800/50 rounded-lg text-sm text-emerald-300">
+                  ✓ You selected Option {String.fromCharCode(65 + (ans.selectedOption ?? 0))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => saveDirty()}>
+                <Save className="w-3.5 h-3.5" />Save answer
+              </Btn>
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Coding Interface
+        <SolverLayout
+          storageKey="assessment"
+          problem={<div className="p-4"><QuestionStatement question={q} showEditorial={false} /></div>}
+          editor={
+            <CodePane
+              language={ans.language}
+              languages={attempt.assessment.allowedLanguages.filter((l: string) => (q.languages || []).includes(l))}
+              onLanguage={(l, c) => setAns(c !== undefined ? { language: l, code: c } : { language: l })}
+              code={ans.code}
+              onCode={(c) => setAns({ code: c })}
+              starterOf={(l) => starterFor(q, l)}
+              allowConvert={!!attempt.assessment.aiAssistAllowed}
+              examMode={proctoring.disableCopyPaste}
+              modelKey={`attempt-${attemptId}-${q.id}`}
+              toolbar={<>
+                <Btn variant="ghost" size="sm" onClick={() => saveDirty()}><Save className="w-3.5 h-3.5" />Save</Btn>
+                <Btn variant="outline" size="sm" loading={running} onClick={run}><Play className="w-3.5 h-3.5" />Run</Btn>
+              </>}
+            />
+          }
+          bottom={
+            <TestPanel
+              samples={q.samples || []}
+              customTests={customTests[q.id] || []}
+              setCustomTests={(t) => setCustomTests({ ...customTests, [q.id]: t })}
+              result={runResult}
+              resultKind="run"
+              busyLabel={running ? 'Running tests...' : undefined}
+              tab={panelTab}
+              setTab={setPanelTab}
+            />
+          }
+        />
+      )}
       {confirmSubmit && (
         <Modal title="Submit assessment?" onClose={() => setConfirmSubmit(false)} footer={<>
           <Btn variant="ghost" onClick={() => setConfirmSubmit(false)}>Keep working</Btn>
@@ -297,8 +377,13 @@ export const AssessmentRunner: React.FC<{ attemptId: string; notify: Notify; onE
           <ul className="mt-3 text-xs text-zinc-400 space-y-1">
             {attempt.questions.map((x: any, i: number) => {
               const a = answers[x.id];
-              const started = a && isTouched(a.language, a.code, starterFor(x, a.language));
-              return <li key={x.id}>Q{i + 1}. {x.title} — {started ? <span className="text-emerald-400">answered</span> : <span className="text-amber-400">not started</span>}</li>;
+              let started = false;
+              if (x.type === 'mcq') {
+                started = a?.selectedOption !== null && a?.selectedOption !== undefined;
+              } else {
+                started = a && isTouched(a.language, a.code, starterFor(x, a.language));
+              }
+              return <li key={x.id}>Q{i + 1}. {x.title} ({x.type === 'mcq' ? 'MCQ' : 'Coding'}) — {started ? <span className="text-emerald-400">answered</span> : <span className="text-amber-400">not attempted</span>}</li>;
             })}
           </ul>
         </Modal>

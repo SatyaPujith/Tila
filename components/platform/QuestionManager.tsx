@@ -12,10 +12,270 @@ import { PracticeSolver, LANGUAGE_LABELS, RunResults } from './coding';
 const ALL_LANGS = ['python', 'javascript', 'java', 'cpp', 'c'];
 
 const emptyQuestion = () => ({
+  type: 'coding', // 'coding' or 'mcq'
   title: '', statement: '', inputFormat: '', outputFormat: '', constraints: '', topic: 'Arrays', subtopic: '', difficulty: 'Easy',
   languages: [...ALL_LANGS], companyTags: [] as string[], hints: [] as string[], editorial: '', referenceSolution: '', referenceLanguage: 'python',
-  timeComplexity: '', spaceComplexity: '', samples: [{ input: '', output: '', explanation: '' }], tests: [{ input: '', expectedOutput: '', hidden: true }]
+  timeComplexity: '', spaceComplexity: '', samples: [{ input: '', output: '', explanation: '' }], tests: [{ input: '', expectedOutput: '', hidden: true }],
+  // MCQ fields
+  options: ['', '', '', ''], correctOption: null, explanation: ''
 });
+
+// MCQ Editor Component
+export const MCQEditor: React.FC<{
+  id: string | null;
+  topics: string[];
+  notify: Notify;
+  onClose: (changed: boolean, saved?: { id: string; title: string; topic: string; difficulty: string; status: string; type: string } | null) => void;
+  forAssessment?: boolean;
+}> = ({ id, topics, notify, onClose, forAssessment }) => {
+  const [q, setQ] = useState<any>(id ? null : { ...emptyQuestion(), type: 'mcq', options: ['', '', '', ''] });
+  const [saving, setSaving] = useState(false);
+  const [currentId, setCurrentId] = useState<string | null>(id);
+  const [customTopic, setCustomTopic] = useState('');
+  const [showCustomTopic, setShowCustomTopic] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    platformApi.questions.get(id).then((d) => {
+      const isCustomTopic = d.topic && !topics.includes(d.topic);
+      setQ({
+        ...emptyQuestion(), ...d, type: 'mcq',
+        options: d.options?.length ? d.options : ['', '', '', ''],
+        topic: isCustomTopic ? 'Other' : d.topic
+      });
+      if (isCustomTopic) {
+        setCustomTopic(d.topic);
+        setShowCustomTopic(true);
+      }
+    }).catch((e) => { notify(e.message, 'error'); onClose(false); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  if (!q) return <Modal title="Edit MCQ" wide onClose={() => onClose(false)}><Spinner /></Modal>;
+  const set = (patch: any) => setQ({ ...q, ...patch });
+
+  const save = async () => {
+    if (!q.title.trim()) {
+      notify('Title is required', 'error');
+      return null;
+    }
+    if (!q.statement.trim()) {
+      notify('Question statement is required', 'error');
+      return null;
+    }
+    if (q.options.filter((o: string) => o.trim()).length < 2) {
+      notify('At least 2 options are required', 'error');
+      return null;
+    }
+    if (q.correctOption === null) {
+      notify('Please select the correct answer', 'error');
+      return null;
+    }
+    if (showCustomTopic && !customTopic.trim()) {
+      notify('Please enter a custom topic or select from the dropdown', 'error');
+      return null;
+    }
+    
+    setSaving(true);
+    try {
+      const finalTopic = showCustomTopic ? customTopic.trim() : q.topic;
+      const body = {
+        type: 'mcq',
+        title: q.title,
+        statement: q.statement,
+        topic: finalTopic,
+        subtopic: q.subtopic,
+        difficulty: q.difficulty,
+        companyTags: q.companyTags,
+        hints: q.hints,
+        options: q.options.filter((o: string) => o.trim()),
+        correctOption: q.correctOption,
+        explanation: q.explanation,
+        editorial: q.editorial
+      };
+      let savedId = currentId;
+      if (savedId) await platformApi.questions.update(savedId, body);
+      else {
+        const created = await platformApi.questions.create(body);
+        savedId = String(created._id);
+        setCurrentId(savedId);
+      }
+      if (!forAssessment) notify('MCQ saved as draft', 'success');
+      return savedId;
+    } catch (e: any) {
+      notify(e.message, 'error');
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveForAssessment = async () => {
+    const savedId = await save();
+    if (!savedId) return;
+    setSaving(true);
+    try {
+      const current = await platformApi.questions.get(savedId);
+      if (current.status === 'draft') await platformApi.questions.approve(savedId);
+      notify('MCQ created and added to the assessment', 'success');
+      onClose(true, { id: savedId, title: q.title, topic: showCustomTopic ? customTopic.trim() : q.topic, difficulty: q.difficulty, status: 'approved', type: 'mcq' });
+    } catch (e: any) {
+      notify(`Saved as a draft, but it could not be approved: ${e.message}`, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setOption = (i: number, value: string) => {
+    const opts = [...q.options];
+    opts[i] = value;
+    set({ options: opts });
+  };
+
+  const addOption = () => {
+    if (q.options.length < 10) {
+      set({ options: [...q.options, ''] });
+    }
+  };
+
+  const removeOption = (i: number) => {
+    if (q.options.length > 2) {
+      const opts = q.options.filter((_: string, j: number) => j !== i);
+      set({ 
+        options: opts,
+        correctOption: q.correctOption === i ? null : q.correctOption > i ? q.correctOption - 1 : q.correctOption
+      });
+    }
+  };
+
+  return (
+    <Modal 
+      title={forAssessment ? 'New MCQ for this assessment' : currentId ? `Edit: ${q.title || 'MCQ'}` : 'New MCQ'} 
+      wide 
+      onClose={() => onClose(true)} 
+      footer={<>
+        {forAssessment && <span className="text-xs text-zinc-500 mr-auto">Saved to your college bank and approved, so you can reuse it later.</span>}
+        {forAssessment
+          ? <Btn variant="success" loading={saving} onClick={saveForAssessment}><Plus className="w-3.5 h-3.5" />Save & add to assessment</Btn>
+          : <Btn loading={saving} onClick={async () => { if (await save()) onClose(true); }}>Save draft</Btn>}
+      </>}>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="space-y-3">
+            <Field label="Title"><TextInput value={q.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+            <div className="grid grid-cols-3 gap-2">
+              <Field label="Topic">
+                <Select value={q.topic} onChange={(e) => {
+                  const val = e.target.value;
+                  set({ topic: val });
+                  setShowCustomTopic(val === 'Other');
+                  if (val !== 'Other') setCustomTopic('');
+                }}>
+                  <option value="Other">Other</option>
+                  {[...new Set([...topics, q.topic])].filter(t => t !== 'Other').map((t) => <option key={t}>{t}</option>)}
+                </Select>
+              </Field>
+              {showCustomTopic && (
+                <Field label="Custom Topic" className="col-span-2">
+                  <TextInput 
+                    value={customTopic} 
+                    onChange={(e) => setCustomTopic(e.target.value)}
+                    placeholder="Enter custom topic..."
+                  />
+                </Field>
+              )}
+              {!showCustomTopic && (
+                <>
+                  <Field label="Subtopic"><TextInput value={q.subtopic} onChange={(e) => set({ subtopic: e.target.value })} /></Field>
+                  <Field label="Difficulty">
+                    <Select value={q.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
+                      <option>Easy</option><option>Medium</option><option>Hard</option>
+                    </Select>
+                  </Field>
+                </>
+              )}
+            </div>
+            {showCustomTopic && (
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Subtopic"><TextInput value={q.subtopic} onChange={(e) => set({ subtopic: e.target.value })} /></Field>
+                <Field label="Difficulty">
+                  <Select value={q.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
+                    <option>Easy</option><option>Medium</option><option>Hard</option>
+                  </Select>
+                </Field>
+              </div>
+            )}
+            <Field label="Question statement" hint="Markdown. Paste, drop or insert images right where they belong.">
+              <RichTextArea rows={8} value={q.statement} onChange={(statement) => set({ statement })} />
+            </Field>
+            <Field label="Company tags" hint="Comma separated">
+              <ListInput value={q.companyTags} onChange={(companyTags) => set({ companyTags })} />
+            </Field>
+            <Field label="Hints" hint="Comma separated">
+              <ListInput value={q.hints} onChange={(hints) => set({ hints })} />
+            </Field>
+          </div>
+          
+          <div className="space-y-3">
+            <Card 
+              title={`Options (${q.options.length})`} 
+              actions={q.options.length < 10 && (
+                <Btn size="sm" variant="ghost" onClick={addOption}>
+                  <Plus className="w-3 h-3" />Add option
+                </Btn>
+              )}
+            >
+              <div className="space-y-2">
+                {q.options.map((opt: string, i: number) => (
+                  <div key={i} className="flex items-start gap-2">
+                    <label className="flex items-center gap-2 flex-1 p-3 border border-zinc-800 rounded-lg hover:border-zinc-700 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="correctOption"
+                        checked={q.correctOption === i}
+                        onChange={() => set({ correctOption: i })}
+                        className="flex-shrink-0"
+                      />
+                      <div className="flex-1">
+                        <div className="text-xs text-zinc-500 mb-1">Option {String.fromCharCode(65 + i)}</div>
+                        <TextArea
+                          rows={2}
+                          value={opt}
+                          onChange={(e) => setOption(i, e.target.value)}
+                          placeholder="Enter option text..."
+                          className="!bg-transparent"
+                        />
+                      </div>
+                    </label>
+                    {q.options.length > 2 && (
+                      <button
+                        onClick={() => removeOption(i)}
+                        className="text-zinc-600 hover:text-red-400 mt-3"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-zinc-600 mt-2">
+                Select the radio button next to the correct answer
+              </p>
+            </Card>
+
+            <Field label="Explanation for the correct answer" hint="Shown to students after submission">
+              <RichTextArea rows={4} value={q.explanation} onChange={(explanation) => set({ explanation })} />
+            </Field>
+
+            <Field label="Editorial (optional)" hint="Additional learning material">
+              <RichTextArea rows={4} value={q.editorial} onChange={(editorial) => set({ editorial })} />
+            </Field>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+};
 
 // `forAssessment`: opened from the assessment builder. The main button then saves,
 // approves and hands the question back so it can be added to the test straight away.
@@ -31,14 +291,24 @@ export const QuestionEditor: React.FC<{
   const [validation, setValidation] = useState<any>(null);
   const [validating, setValidating] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(id);
+  const [customTopic, setCustomTopic] = useState('');
+  const [showCustomTopic, setShowCustomTopic] = useState(false);
 
   useEffect(() => {
     if (!id) return;
-    platformApi.questions.get(id).then((d) => setQ({
-      ...emptyQuestion(), ...d,
-      samples: d.samples?.length ? d.samples : [{ input: '', output: '', explanation: '' }],
-      tests: (d.tests || []).map((t: any) => ({ input: t.input, expectedOutput: t.expectedOutput, hidden: t.hidden }))
-    })).catch((e) => { notify(e.message, 'error'); onClose(false); });
+    platformApi.questions.get(id).then((d) => {
+      const isCustomTopic = d.topic && !topics.includes(d.topic);
+      setQ({
+        ...emptyQuestion(), ...d,
+        samples: d.samples?.length ? d.samples : [{ input: '', output: '', explanation: '' }],
+        tests: (d.tests || []).map((t: any) => ({ input: t.input, expectedOutput: t.expectedOutput, hidden: t.hidden })),
+        topic: isCustomTopic ? 'Other' : d.topic
+      });
+      if (isCustomTopic) {
+        setCustomTopic(d.topic);
+        setShowCustomTopic(true);
+      }
+    }).catch((e) => { notify(e.message, 'error'); onClose(false); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -47,11 +317,17 @@ export const QuestionEditor: React.FC<{
   const setRow = (key: 'samples' | 'tests', i: number, patch: any) => set({ [key]: q[key].map((r: any, j: number) => (j === i ? { ...r, ...patch } : r)) });
 
   const save = async () => {
+    if (showCustomTopic && !customTopic.trim()) {
+      notify('Please enter a custom topic or select from the dropdown', 'error');
+      return null;
+    }
     setSaving(true);
     try {
+      const finalTopic = showCustomTopic ? customTopic.trim() : q.topic;
       const body = {
+        type: 'coding',
         title: q.title, statement: q.statement, inputFormat: q.inputFormat, outputFormat: q.outputFormat, constraints: q.constraints,
-        topic: q.topic, subtopic: q.subtopic, difficulty: q.difficulty, languages: q.languages, companyTags: q.companyTags, hints: q.hints,
+        topic: finalTopic, subtopic: q.subtopic, difficulty: q.difficulty, languages: q.languages, companyTags: q.companyTags, hints: q.hints,
         editorial: q.editorial, referenceSolution: q.referenceSolution, referenceLanguage: q.referenceLanguage,
         timeComplexity: q.timeComplexity, spaceComplexity: q.spaceComplexity,
         samples: q.samples.filter((s: any) => s.input || s.output),
@@ -87,7 +363,7 @@ export const QuestionEditor: React.FC<{
       const current = await platformApi.questions.get(savedId);
       if (current.status === 'draft') await platformApi.questions.approve(savedId);
       notify('Question created and added to the assessment', 'success');
-      onClose(true, { id: savedId, title: q.title, topic: q.topic, difficulty: q.difficulty, status: 'approved' });
+      onClose(true, { id: savedId, title: q.title, topic: showCustomTopic ? customTopic.trim() : q.topic, difficulty: q.difficulty, status: 'approved', type: 'coding' });
     } catch (e: any) {
       notify(`Saved as a draft, but it could not be approved: ${e.message}`, 'error');
     } finally {
@@ -122,13 +398,38 @@ export const QuestionEditor: React.FC<{
           <Field label="Title"><TextInput value={q.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <div className="grid grid-cols-3 gap-2">
             <Field label="Topic">
-              <Select value={q.topic} onChange={(e) => set({ topic: e.target.value })}>
-                {[...new Set([...topics, q.topic])].map((t) => <option key={t}>{t}</option>)}
+              <Select value={q.topic} onChange={(e) => {
+                const val = e.target.value;
+                set({ topic: val });
+                setShowCustomTopic(val === 'Other');
+                if (val !== 'Other') setCustomTopic('');
+              }}>
+                <option value="Other">Other</option>
+                {[...new Set([...topics, q.topic])].filter(t => t !== 'Other').map((t) => <option key={t}>{t}</option>)}
               </Select>
             </Field>
-            <Field label="Subtopic"><TextInput value={q.subtopic} onChange={(e) => set({ subtopic: e.target.value })} /></Field>
-            <Field label="Difficulty"><Select value={q.difficulty} onChange={(e) => set({ difficulty: e.target.value })}><option>Easy</option><option>Medium</option><option>Hard</option></Select></Field>
+            {showCustomTopic && (
+              <Field label="Custom Topic" className="col-span-2">
+                <TextInput 
+                  value={customTopic} 
+                  onChange={(e) => setCustomTopic(e.target.value)}
+                  placeholder="Enter custom topic..."
+                />
+              </Field>
+            )}
+            {!showCustomTopic && (
+              <>
+                <Field label="Subtopic"><TextInput value={q.subtopic} onChange={(e) => set({ subtopic: e.target.value })} /></Field>
+                <Field label="Difficulty"><Select value={q.difficulty} onChange={(e) => set({ difficulty: e.target.value })}><option>Easy</option><option>Medium</option><option>Hard</option></Select></Field>
+              </>
+            )}
           </div>
+          {showCustomTopic && (
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Subtopic"><TextInput value={q.subtopic} onChange={(e) => set({ subtopic: e.target.value })} /></Field>
+              <Field label="Difficulty"><Select value={q.difficulty} onChange={(e) => set({ difficulty: e.target.value })}><option>Easy</option><option>Medium</option><option>Hard</option></Select></Field>
+            </div>
+          )}
           <Field label="Problem statement" hint="Markdown. Paste, drop or insert images right where they belong."><RichTextArea rows={7} value={q.statement} onChange={(statement) => set({ statement })} /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Input format"><RichTextArea rows={3} value={q.inputFormat} onChange={(inputFormat) => set({ inputFormat })} /></Field>

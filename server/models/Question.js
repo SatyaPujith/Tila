@@ -23,12 +23,22 @@ const questionSchema = new mongoose.Schema({
   status: { type: String, enum: QUESTION_STATUSES, default: 'draft' },
   slug: { type: String, default: '' }, // stable id for seeded global questions, e.g. DSA_ARRAY_001
 
+  // Question type: 'coding' or 'mcq'
+  type: { type: String, enum: ['coding', 'mcq'], default: 'coding' },
+
   title: { type: String, required: true, trim: true },
   statement: { type: String, required: true },
+  
+  // Coding question fields
   inputFormat: { type: String, default: '' },
   outputFormat: { type: String, default: '' },
   constraints: { type: String, default: '' },
   samples: { type: [sampleSchema], default: [] },
+
+  // MCQ fields
+  options: { type: [String], default: [] }, // Array of option texts
+  correctOption: { type: Number, default: null }, // Index of correct option (0-based)
+  explanation: { type: String, default: '' }, // Explanation for the correct answer
 
   topic: { type: String, default: 'Arrays' },
   subtopic: { type: String, default: '' },

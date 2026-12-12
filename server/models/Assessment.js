@@ -10,6 +10,7 @@ const assessmentSchema = new mongoose.Schema({
   questions: [{
     questionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Question', required: true },
     marks: { type: Number, default: 10, min: 0 },
+    type: { type: String, enum: ['coding', 'mcq'], default: 'coding' },
     _id: false
   }],
 
