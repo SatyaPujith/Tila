@@ -674,12 +674,12 @@ export const QuestionList: React.FC<{
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search questions..."
           className="flex-1 min-w-[180px] bg-zinc-900/60 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500" />
         {scope !== 'bookmarked' && (
-          <Select value={topic} onChange={(e) => setTopic(e.target.value)} className="!w-52">
+          <Select value={topic} onChange={(e) => setTopic(e.target.value)} className="w-full sm:!w-52">
             <option value="">All topics</option>
             {topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
           </Select>
         )}
-        <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="!w-36">
+        <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="w-full sm:!w-36">
           <option value="">All levels</option>
           <option>Easy</option><option>Medium</option><option>Hard</option>
         </Select>

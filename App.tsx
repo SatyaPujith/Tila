@@ -14,7 +14,8 @@ import { LandingPage } from './components/LandingPage';
 import { ThemeToggle } from './components/ThemeToggle';
 import { Logo } from './components/Logo';
 import { PlatformHome } from './components/platform/PlatformHome';
-import { Select } from './components/platform/ui';
+import { DesktopOnlyGate, Select } from './components/platform/ui';
+import { useIsMobileDevice } from './components/platform/proctoring';
 import { platformApi } from './services/platformApi';
 // PDF.js and mammoth are large and only needed when a document is uploaded, so they
 // are loaded on demand instead of being part of the initial bundle.
@@ -199,7 +200,7 @@ const Notification: React.FC<NotificationProps> = ({ message, type, onClose }) =
     }, [onClose]);
     
     return (
-        <div className={`fixed top-4 right-4 z-[300] ${c.bg} ${c.border} border rounded-2xl shadow-2xl ${c.glow} backdrop-blur-md max-w-sm overflow-hidden`}
+        <div className={`fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-[300] ${c.bg} ${c.border} border rounded-2xl shadow-2xl ${c.glow} backdrop-blur-md sm:max-w-sm overflow-hidden`}
              style={{ animation: 'slideInRight 0.3s ease-out' }}>
             {/* Progress bar */}
             <div className={`h-0.5 ${c.iconBg}`}>
@@ -355,12 +356,12 @@ const UserProfileModal = ({ user, onClose, isGuestMode, onViewFullProfile }: { u
     const totalProblemsSolved = user.problemsSolvedEasy + user.problemsSolvedMedium + user.problemsSolvedHard;
 
     return (
-        <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-            <div className="w-full max-w-2xl bg-black border border-zinc-800 rounded-2xl shadow-2xl relative overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+            <div className="w-full max-w-2xl max-h-[92dvh] bg-black border border-zinc-800 rounded-2xl shadow-2xl relative overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-violet-900/20 to-transparent pointer-events-none"></div>
                 <button onClick={onClose} className="absolute top-4 right-4 text-zinc-500 hover:text-white z-10 p-2 text-2xl leading-none">×</button>
                 
-                <div className="p-8 relative z-10">
+                <div className="p-5 sm:p-8 relative z-10">
                     {isGuestMode ? (
                         <div className="text-center py-8">
                             <div className="w-20 h-20 rounded-full bg-gradient-to-r from-violet-500 to-pink-600 flex items-center justify-center mx-auto mb-4">
@@ -372,21 +373,21 @@ const UserProfileModal = ({ user, onClose, isGuestMode, onViewFullProfile }: { u
                         </div>
                     ) : (
                         <>
-                            <div className="flex items-center gap-6 mb-8">
-                                 <div className="w-24 h-24 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-2xl shadow-violet-900/20">
-                                     <span className="text-3xl font-bold font-mono text-white">{user.rank.substring(0, 2).toUpperCase()}</span>
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8">
+                                 <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-2xl shadow-violet-900/20 flex-shrink-0">
+                                     <span className="text-2xl sm:text-3xl font-bold font-mono text-white">{user.rank.substring(0, 2).toUpperCase()}</span>
                                  </div>
-                                 <div>
-                                     <h2 className="text-3xl font-bold text-white mb-1">{user.name}</h2>
-                                     <div className="flex items-center gap-4 text-sm text-zinc-400">
-                                        <span>{user.email}</span>
-                                        <span className="w-1 h-1 bg-zinc-700 rounded-full"></span>
+                                 <div className="min-w-0">
+                                     <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1 truncate">{user.name}</h2>
+                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-400">
+                                        <span className="truncate">{user.email}</span>
+                                        <span className="w-1 h-1 bg-zinc-700 rounded-full hidden sm:inline-block"></span>
                                         <span className="text-violet-400">{user.rank}</span>
                                      </div>
                                  </div>
                             </div>
 
-                    <div className="grid grid-cols-3 gap-4 mb-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6 sm:mb-8">
                         <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-5">
                             <p className="text-xs text-zinc-500 uppercase tracking-wider font-bold mb-2">Impact Score</p>
                             <div className="flex items-end gap-2 mb-2">
@@ -483,17 +484,17 @@ const ProjectDashboard = ({ projects, onCreateProject, onSelectProject, onRename
     };
     
     return (
-        <div className="min-h-screen bg-black text-white p-8 font-sans">
+        <div className="min-h-screen bg-black text-white p-4 sm:p-8 font-sans">
              <div className="max-w-6xl mx-auto">
-                 <div className="flex items-center justify-between mb-12">
-                     <div className="flex items-center gap-3">
+                 <div className="flex flex-wrap items-center justify-between gap-3 mb-8 sm:mb-12">
+                     <div className="flex flex-wrap items-center gap-3">
                          <Logo className="w-10 h-10" />
                          <div>
-                             <h1 className="text-2xl font-bold tracking-tight">AI Tutor Lab</h1>
+                             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">AI Tutor Lab</h1>
                              <p className="text-xs text-zinc-500">Personal notebooks with the AI tutor and editor</p>
                          </div>
                          {onBackToHome && (
-                             <button onClick={onBackToHome} className="ml-4 flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 rounded-lg px-3 py-1.5">
+                             <button onClick={onBackToHome} className="sm:ml-4 flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600 rounded-lg px-3 py-1.5">
                                  <ArrowLeft className="w-3.5 h-3.5" /> Back to my workspace
                              </button>
                          )}
@@ -590,8 +591,8 @@ const LoginScreen = ({ onLogin, onRegister, onBack, error, isLoading }: { onLogi
     
     return (
         <div className="min-h-screen bg-black flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-8 relative">
-                <button onClick={onBack} className="absolute top-8 left-8 text-zinc-500 hover:text-white flex items-center gap-2 text-xs disabled:opacity-50" disabled={isLoading}>
+            <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-6 sm:p-8 relative">
+                <button onClick={onBack} className="absolute top-5 left-5 sm:top-8 sm:left-8 text-zinc-500 hover:text-white flex items-center gap-2 text-xs disabled:opacity-50" disabled={isLoading}>
                     <ArrowLeft className="w-4 h-4" /> Back
                 </button>
                 <div className="text-center mb-8 mt-6">
@@ -666,8 +667,8 @@ const RegisterScreen = ({ onRegister, onLogin, onBack, error, isLoading, invite 
     
     return (
          <div className="min-h-screen bg-black flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-8 relative">
-                <button onClick={onBack} className="absolute top-8 left-8 text-zinc-500 hover:text-white flex items-center gap-2 text-xs disabled:opacity-50" disabled={isLoading}>
+            <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-6 sm:p-8 relative">
+                <button onClick={onBack} className="absolute top-5 left-5 sm:top-8 sm:left-8 text-zinc-500 hover:text-white flex items-center gap-2 text-xs disabled:opacity-50" disabled={isLoading}>
                     <ArrowLeft className="w-4 h-4" /> Back
                 </button>
                 <div className="text-center mb-8 mt-6">
@@ -1313,6 +1314,7 @@ const CommunityView = ({ user, isGuestMode, onShowNotification, onAddSnippet }: 
 // --- MAIN APP ---
 
 export default function App() {
+  const isMobile = useIsMobileDevice();
   const [authStage, setAuthStage] = useState<AuthStage>(AuthStage.LANDING);
   const [user, setUser] = useState<User | null>(null);
   const [isGuestMode, setIsGuestMode] = useState(false);
@@ -3600,6 +3602,25 @@ public:
                 onUserChange={(patch) => setUser({ ...user, ...patch })}
             />
         </>
+      );
+  }
+
+  if (isMobile && (authStage === AuthStage.DASHBOARD_SELECTION || authStage === AuthStage.WORKSPACE)) {
+      return (
+        <div className="min-h-screen bg-black text-white flex items-center justify-center p-4">
+          <div className="w-full max-w-lg">
+            {notification && <Notification message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
+            <DesktopOnlyGate
+              feature="AI Tutor Lab & Code Editor"
+              description="The interactive coding notebooks, multi-file Monaco editor, and demo IDE require a desktop or laptop computer."
+              availableHint={isGuestMode
+                ? 'Sign in on mobile to view your dashboard, learning materials, progress, and leaderboards.'
+                : 'On mobile, you can still access your dashboard, progress, learning materials, leaderboards, and assessment schedule.'}
+              onBack={() => setAuthStage(isGuestMode || !user ? AuthStage.LANDING : AuthStage.ROLE_HOME)}
+              backLabel={isGuestMode || !user ? 'Back to Home' : 'Back to My Workspace'}
+            />
+          </div>
+        </div>
       );
   }
 

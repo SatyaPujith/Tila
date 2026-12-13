@@ -1,7 +1,7 @@
 // Small shared UI kit for the role workspaces. Matches the existing dark zinc/violet style.
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Loader2, ChevronDown, ChevronLeft, ChevronRight, Check, ImagePlus, CalendarDays, Clock3 } from 'lucide-react';
+import { X, Loader2, ChevronDown, ChevronLeft, ChevronRight, Check, ImagePlus, CalendarDays, Clock3, Monitor } from 'lucide-react';
 import { dataCache } from '../../services/dataCache';
 import { resolveMediaUrl, uploadImage, IMAGE_TYPES } from '../../services/media';
 
@@ -218,7 +218,8 @@ export const Select: React.FC<SelectProps> = ({ value, onChange, disabled, class
     const above = r.top - 8;
     const want = Math.min(320, options.length * 34 + (searchable ? 48 : 8));
     const up = below < Math.min(want, 200) && above > below;
-    setPos({ left: r.left, top: up ? r.top - 4 : r.bottom + 4, width: Math.max(r.width, 180), maxHeight: Math.max(120, Math.min(320, up ? above : below)), up });
+    const width = Math.min(Math.max(r.width, 180), window.innerWidth - 16);
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: up ? r.top - 4 : r.bottom + 4, width, maxHeight: Math.max(120, Math.min(320, up ? above : below)), up });
   };
 
   const openList = () => {
@@ -361,13 +362,14 @@ export const DateTimeInput: React.FC<{
   const popRef = useRef<HTMLDivElement>(null);
   const hourRef = useRef<HTMLDivElement>(null);
   const minuteRef = useRef<HTMLDivElement>(null);
-  const POP_W = 360;
+  const popW = typeof window !== 'undefined' ? Math.min(360, window.innerWidth - 16) : 360;
 
   // Placed from the popover's real height: below the field if it fits, else above,
   // else pinned inside the window (scrolls) so it is never cut off.
   const place = () => {
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
+    const w = Math.min(360, window.innerWidth - 16);
     const h = popRef.current?.offsetHeight || 440;
     const vh = window.innerHeight;
     const below = vh - r.bottom - 8;
@@ -376,7 +378,7 @@ export const DateTimeInput: React.FC<{
     if (below >= h + 6) top = r.bottom + 6;
     else if (above >= h + 6) top = r.top - 6 - h;
     else top = Math.max(8, Math.min(vh - h - 8, r.bottom + 6));
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - POP_W - 8)), top: Math.max(8, top), maxHeight: vh - 16 });
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), top: Math.max(8, top), maxHeight: vh - 16 });
   };
   React.useLayoutEffect(() => { if (open) place(); }, [open]);
   const openPicker = () => {
@@ -472,7 +474,7 @@ export const DateTimeInput: React.FC<{
       {open && createPortal(
         <div ref={popRef} id="tila-datetime-popover" role="dialog" aria-label="Choose date and time"
           className="fixed z-[1000] bg-zinc-950 border border-zinc-700 rounded-2xl shadow-2xl shadow-black/70 overflow-y-auto overflow-x-hidden"
-          style={pos ? { left: pos.left, top: pos.top, width: POP_W, maxHeight: pos.maxHeight } : { left: 0, top: 0, width: POP_W, visibility: 'hidden' }}>
+          style={pos ? { left: pos.left, top: pos.top, width: popW, maxHeight: pos.maxHeight } : { left: 0, top: 0, width: popW, visibility: 'hidden' }}>
           <div className="flex flex-wrap gap-1 px-3 pt-3">
             {presets.map((p) => (
               <button key={p.label} type="button" onClick={() => { const d = p.at(); emit(d); setView(new Date(d.getFullYear(), d.getMonth(), 1)); }}
@@ -550,12 +552,12 @@ export const DateTimeInput: React.FC<{
 export const Card: React.FC<{ title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ title, actions, children, className }) => (
   <div className={cx('bg-zinc-950 border border-zinc-800 rounded-xl', className)}>
     {(title || actions) && (
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/80">
-        <div className="text-sm font-bold text-white">{title}</div>
-        <div className="flex items-center gap-2">{actions}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-zinc-800/80">
+        <div className="text-sm font-bold text-white min-w-0">{title}</div>
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
       </div>
     )}
-    <div className="p-4">{children}</div>
+    <div className="p-3.5 sm:p-4">{children}</div>
   </div>
 );
 
@@ -603,14 +605,14 @@ export const Badge: React.FC<{ children: React.ReactNode; tone?: string; classNa
 );
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode }> = ({ title, onClose, children, wide, footer }) => (
-  <div className="fixed inset-0 z-[150] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-    <div className={cx('w-full bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl flex flex-col max-h-[92vh]', wide ? 'max-w-5xl' : 'max-w-lg')} onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
-        <h3 className="text-base font-bold text-white">{title}</h3>
-        <button onClick={onClose} className="text-zinc-500 hover:text-white"><X className="w-4 h-4" /></button>
+  <div className="fixed inset-0 z-[150] bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" onClick={onClose}>
+    <div className={cx('w-full bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl flex flex-col max-h-[92dvh]', wide ? 'max-w-5xl' : 'max-w-lg')} onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-4 border-b border-zinc-800">
+        <h3 className="text-sm sm:text-base font-bold text-white truncate">{title}</h3>
+        <button onClick={onClose} className="text-zinc-500 hover:text-white p-1 flex-shrink-0"><X className="w-4 h-4" /></button>
       </div>
-      <div className="p-5 overflow-y-auto">{children}</div>
-      {footer && <div className="px-5 py-3 border-t border-zinc-800 flex justify-end gap-2">{footer}</div>}
+      <div className="p-4 sm:p-5 overflow-y-auto">{children}</div>
+      {footer && <div className="px-4 py-3 sm:px-5 border-t border-zinc-800 flex flex-wrap items-center justify-end gap-2">{footer}</div>}
     </div>
   </div>
 );
@@ -624,11 +626,11 @@ export const Spinner: React.FC<{ label?: string }> = ({ label = 'Loading...' }) 
 );
 
 export const Table: React.FC<{ head: React.ReactNode[]; children: React.ReactNode; className?: string }> = ({ head, children, className }) => (
-  <div className={cx('overflow-x-auto', className)}>
+  <div className={cx('overflow-x-auto -mx-1 px-1', className)}>
     <table className="w-full text-sm">
       <thead>
         <tr className="text-left text-[11px] uppercase tracking-wide text-zinc-500 border-b border-zinc-800">
-          {head.map((h, i) => <th key={i} className="py-2 px-3 font-semibold">{h}</th>)}
+          {head.map((h, i) => <th key={i} className="py-2 px-2.5 sm:px-3 font-semibold whitespace-nowrap">{h}</th>)}
         </tr>
       </thead>
       <tbody className="divide-y divide-zinc-900">{children}</tbody>
@@ -636,7 +638,7 @@ export const Table: React.FC<{ head: React.ReactNode[]; children: React.ReactNod
   </div>
 );
 
-export const Td: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> = ({ className, ...rest }) => <td {...rest} className={cx('py-2 px-3 text-zinc-300 align-top', className)} />;
+export const Td: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> = ({ className, ...rest }) => <td {...rest} className={cx('py-2 px-2.5 sm:px-3 text-zinc-300 align-top', className)} />;
 
 export const Tabs: React.FC<{ tabs: { id: string; label: string }[]; active: string; onChange: (id: string) => void }> = ({ tabs, active, onChange }) => (
   <div className="flex gap-1 border-b border-zinc-800 mb-4 overflow-x-auto">
@@ -650,12 +652,47 @@ export const Tabs: React.FC<{ tabs: { id: string; label: string }[]; active: str
 );
 
 export const PageHeader: React.FC<{ title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }> = ({ title, subtitle, actions }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-    <div>
-      <h1 className="text-xl font-bold text-white">{title}</h1>
-      {subtitle && <p className="text-sm text-zinc-500 mt-0.5">{subtitle}</p>}
+  <div className="flex flex-wrap items-start justify-between gap-3 mb-4 sm:mb-5">
+    <div className="min-w-0">
+      <h1 className="text-lg sm:text-xl font-bold text-white">{title}</h1>
+      {subtitle && <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">{subtitle}</p>}
     </div>
-    {actions && <div className="flex items-center gap-2">{actions}</div>}
+    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  </div>
+);
+
+export const DesktopOnlyGate: React.FC<{
+  feature: string;
+  description?: string;
+  availableHint?: string;
+  onBack?: () => void;
+  backLabel?: string;
+}> = ({
+  feature,
+  description = 'This workspace includes code editing, proctored tools, or bulk authoring designed for a larger screen and physical keyboard.',
+  availableHint = 'On mobile, you can still view your dashboard, progress, learning materials, leaderboards, and assessment schedule.',
+  onBack,
+  backLabel = 'Back to Dashboard'
+}) => (
+  <div className="flex items-center justify-center py-8 px-2 sm:px-4">
+    <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-6 text-center space-y-4">
+      <div className="w-12 h-12 rounded-2xl bg-violet-600/15 border border-violet-500/30 text-violet-400 flex items-center justify-center mx-auto">
+        <Monitor className="w-6 h-6" />
+      </div>
+      <div>
+        <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-900/30 text-amber-300 border border-amber-800/40 mb-2">
+          Desktop / Laptop Required
+        </div>
+        <h2 className="text-lg font-bold text-white">{feature}</h2>
+        <p className="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">{description}</p>
+      </div>
+      <div className="text-[11px] text-zinc-500 bg-zinc-900/50 border border-zinc-800/80 rounded-xl p-3 leading-relaxed">
+        {availableHint}
+      </div>
+      {onBack && (
+        <Btn onClick={onBack} className="w-full">{backLabel}</Btn>
+      )}
+    </div>
   </div>
 );
 

@@ -183,10 +183,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, onClose, showNot
     return (
         <div className="fixed inset-0 bg-black text-white overflow-hidden z-[300]">
             <div className="h-full overflow-y-auto">
-                <div className="min-h-screen p-6 flex items-center justify-center">
+                <div className="min-h-full p-4 sm:p-6 flex items-start sm:items-center justify-center">
                     <div className="w-full max-w-5xl">
                         {/* Header */}
-                        <div className="flex items-center justify-between mb-8 pb-4 border-b border-zinc-800">
+                        <div className="flex items-center justify-between gap-3 mb-6 sm:mb-8 pb-4 border-b border-zinc-800">
                             <div className="flex items-center gap-3">
                                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center">
                                     <span className="text-lg font-bold">{user.name.charAt(0).toUpperCase()}</span>
@@ -393,7 +393,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, onClose, showNot
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex justify-center">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                     {/* Profile Settings */}
                                     <div className="bg-zinc-900/20 border border-zinc-800 rounded p-4">
                                         <h3 className="text-sm font-bold text-white mb-3">Profile</h3>
@@ -530,8 +530,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, onClose, showNot
 
             {/* Viewed User Profile Modal */}
             {viewingUser && (
-                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[400]">
-                    <div className="bg-black border border-zinc-800 rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-3 sm:p-4 z-[400]" onClick={() => setViewingUser(null)}>
+                    <div className="bg-black border border-zinc-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                         {/* Modal Header */}
                         <div className="flex items-center justify-between p-4 border-b border-zinc-800 sticky top-0 bg-black">
                             <div className="flex items-center gap-3">

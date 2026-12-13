@@ -2,12 +2,13 @@ import React, { useRef, useState } from 'react';
 import { Plus, Upload, Copy, KeyRound, Ban, CheckCircle2, Link2, Download, Pencil } from 'lucide-react';
 import { platformApi } from '../../services/platformApi';
 import {
-  Badge, Btn, Card, CheckList, Empty, Field, ListInput, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, Tabs,
+  Badge, Btn, Card, CheckList, DesktopOnlyGate, Empty, Field, ListInput, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, Tabs,
   TextArea, TextInput, downloadCsv, fmtDate, useLoad, cx
 } from './ui';
 import { CredentialsList, LeaderboardPanel } from './shared';
 import { QuestionManager } from './QuestionManager';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
+import { useIsMobileDevice } from './proctoring';
 
 export type CollegeAdminSection = 'overview' | 'users' | 'import' | 'invitations' | 'structure' | 'questions' | 'leaderboard';
 
@@ -95,7 +96,7 @@ const UserForm: React.FC<{ role: 'lecturer' | 'student'; college: any; notify: N
         <Field label="Full name"><TextInput value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Email (login)"><TextInput type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         {role === 'student' ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Field label="Department"><Select value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}><option value="">—</option>{college.departments.map((d: string) => <option key={d}>{d}</option>)}</Select></Field>
             <Field label="Batch"><Select value={f.batch} onChange={(e) => setF({ ...f, batch: e.target.value })}><option value="">—</option>{college.batches.map((b: string) => <option key={b}>{b}</option>)}</Select></Field>
             <Field label="Roll number"><TextInput value={f.rollNumber} onChange={(e) => setF({ ...f, rollNumber: e.target.value })} /></Field>
@@ -121,7 +122,7 @@ const EditUser: React.FC<{ u: any; college: any; notify: Notify; onClose: (chang
   return (
     <Modal title={`Edit ${u.name}`} onClose={() => onClose(false)} footer={<Btn onClick={save}>Save</Btn>}>
       {u.role === 'student' ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Field label="Department"><Select value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}><option value="">—</option>{college.departments.map((d: string) => <option key={d}>{d}</option>)}</Select></Field>
           <Field label="Batch"><Select value={f.batch} onChange={(e) => setF({ ...f, batch: e.target.value })}><option value="">—</option>{college.batches.map((b: string) => <option key={b}>{b}</option>)}</Select></Field>
           <Field label="Roll number"><TextInput value={f.rollNumber} onChange={(e) => setF({ ...f, rollNumber: e.target.value })} /></Field>
@@ -163,11 +164,11 @@ const Users: React.FC<{ college: any; notify: Notify }> = ({ college, notify }) 
         <Btn variant="outline" onClick={() => setAdding('lecturer')}><Plus className="w-3.5 h-3.5" />Lecturer</Btn>
         <Btn onClick={() => setAdding('student')}><Plus className="w-3.5 h-3.5" />Student</Btn>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <TextInput placeholder="Search name, email or roll number" value={search} onChange={(e) => setSearch(e.target.value)} />
         {role === 'student' && <>
-          <Select value={department} onChange={(e) => setDepartment(e.target.value)} className="!w-40"><option value="">All departments</option>{college.departments.map((d: string) => <option key={d}>{d}</option>)}</Select>
-          <Select value={batch} onChange={(e) => setBatch(e.target.value)} className="!w-32"><option value="">All batches</option>{college.batches.map((b: string) => <option key={b}>{b}</option>)}</Select>
+          <Select value={department} onChange={(e) => setDepartment(e.target.value)} className="sm:!w-40"><option value="">All departments</option>{college.departments.map((d: string) => <option key={d}>{d}</option>)}</Select>
+          <Select value={batch} onChange={(e) => setBatch(e.target.value)} className="sm:!w-32"><option value="">All batches</option>{college.batches.map((b: string) => <option key={b}>{b}</option>)}</Select>
         </>}
       </div>
       <CredentialsList rows={creds} />
@@ -230,7 +231,7 @@ const Import: React.FC<{ notify: Notify }> = ({ notify }) => {
       <div className="space-y-3">
         {preview && (
           <Card title="Validation result">
-            <div className="grid grid-cols-3 gap-2 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
               <Stat label="Valid" value={preview.valid} tone="emerald" />
               <Stat label="Errors" value={preview.invalid} tone="amber" />
               <Stat label="Seats left" value={preview.remainingCapacity} tone={preview.valid > preview.remainingCapacity ? 'amber' : 'sky'} />
@@ -266,11 +267,11 @@ const Invitations: React.FC<{ college: any; notify: Notify }> = ({ college, noti
       <Card title="Create invitation link">
         <div className="space-y-3">
           <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="student">Student</option><option value="lecturer">Lecturer</option></Select></Field>
-          {f.role === 'student' && <div className="grid grid-cols-2 gap-2">
+          {f.role === 'student' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Field label="Department"><Select value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}><option value="">—</option>{college.departments.map((d: string) => <option key={d}>{d}</option>)}</Select></Field>
             <Field label="Batch"><Select value={f.batch} onChange={(e) => setF({ ...f, batch: e.target.value })}><option value="">—</option>{college.batches.map((b: string) => <option key={b}>{b}</option>)}</Select></Field>
           </div>}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Field label="Max uses"><TextInput type="number" min={1} value={f.maxUses} onChange={(e) => setF({ ...f, maxUses: Number(e.target.value) })} /></Field>
             <Field label="Expires in (days)"><TextInput type="number" min={1} max={90} value={f.expiresInDays} onChange={(e) => setF({ ...f, expiresInDays: Number(e.target.value) })} /></Field>
           </div>
@@ -330,6 +331,7 @@ const Structure: React.FC<{ college: any; notify: Notify; onSaved: () => void }>
 
 export const CollegeAdminWorkspace: React.FC<{ section: CollegeAdminSection; setSection?: (s: CollegeAdminSection) => void; user: any; notify: Notify }> = ({ section, setSection, user, notify }) => {
   const onNavigate = (s: CollegeAdminSection) => setSection?.(s);
+  const isMobile = useIsMobileDevice();
   const { data: college, loading, reload } = useLoad(() => platformApi.college.profile(), [], 'college:profile');
   if (loading || !college) return <Spinner />;
   const c: any = college;
@@ -343,14 +345,30 @@ export const CollegeAdminWorkspace: React.FC<{ section: CollegeAdminSection; set
     leaderboard: ['Leaderboards', 'Rankings for your college.']
   };
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <PageHeader title={titles[section][0]} subtitle={titles[section][1]} />
       {section === 'overview' && <Overview userId={String(user.id)} go={onNavigate} />}
       {section === 'users' && <Users college={c} notify={notify} />}
-      {section === 'import' && <Import notify={notify} />}
+      {section === 'import' && (isMobile ? (
+        <DesktopOnlyGate
+          feature="Bulk Student Import"
+          description="Uploading, validating, and importing CSV spreadsheets requires a desktop or laptop computer."
+          availableHint="On mobile, you can still view analytics, manage users, create invitation links, and check leaderboards."
+          onBack={() => onNavigate('overview')}
+          backLabel="Back to Overview"
+        />
+      ) : <Import notify={notify} />)}
       {section === 'invitations' && <Invitations college={c} notify={notify} />}
       {section === 'structure' && <Structure college={c} notify={notify} onSaved={reload} />}
-      {section === 'questions' && <QuestionManager user={user} notify={notify} readOnly />}
+      {section === 'questions' && (isMobile ? (
+        <DesktopOnlyGate
+          feature="College Question Bank"
+          description="Browsing and previewing coding problems with the code editor requires a desktop or laptop computer."
+          availableHint="On mobile, you can still view analytics, manage users, create invitation links, and check leaderboards."
+          onBack={() => onNavigate('overview')}
+          backLabel="Back to Overview"
+        />
+      ) : <QuestionManager user={user} notify={notify} readOnly />)}
       {section === 'leaderboard' && <LeaderboardPanel user={{ ...user, college: c }} notify={notify} />}
     </div>
   );

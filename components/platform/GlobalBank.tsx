@@ -49,13 +49,13 @@ export const GlobalBank: React.FC<{ notify: Notify; onOpen: (questionId: string)
     }
     const solved = it.status === 'solved';
     rows.push(
-      <div key={`${it.source}-${it.id}`} className={cx('flex items-center gap-3 px-3 py-2 border-b border-zinc-900 hover:bg-zinc-900/40', solved && 'bg-emerald-950/15')}>
-        <span className="w-14 shrink-0 text-right font-mono text-xs text-zinc-500">#{it.no.toLocaleString()}</span>
+      <div key={`${it.source}-${it.id}`} className={cx('flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 px-3 py-2 border-b border-zinc-900 hover:bg-zinc-900/40', solved && 'bg-emerald-950/15')}>
+        <span className="w-12 sm:w-14 shrink-0 text-right font-mono text-xs text-zinc-500">#{it.no.toLocaleString()}</span>
         <span className="w-4 shrink-0">
           {solved ? <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-label="Solved" />
             : it.status === 'attempted' ? <CircleDot className="w-4 h-4 text-amber-400" aria-label="Attempted" /> : null}
         </span>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[10rem]">
           <div className="flex items-center gap-2">
             <span className="text-sm text-white truncate">{it.title}</span>
             {it.source === 'tila'
@@ -64,11 +64,11 @@ export const GlobalBank: React.FC<{ notify: Notify; onOpen: (questionId: string)
           </div>
           {it.source === 'codeforces' && it.tags?.length > 0 && <div className="text-[10px] text-zinc-600 truncate">{it.tags.join(' · ')}</div>}
         </div>
-        <span className="w-28 shrink-0 flex items-center gap-1.5">
+        <span className="sm:w-28 shrink-0 flex items-center gap-1.5">
           {it.difficulty !== 'Unrated' ? <Badge>{it.difficulty}</Badge> : <span className="text-[10px] text-zinc-600">unrated</span>}
           {it.rating && <span className="text-[11px] text-zinc-500">{it.rating}</span>}
         </span>
-        <span className="w-36 shrink-0 flex justify-end">
+        <span className="sm:w-36 shrink-0 flex justify-end">
           {it.source === 'tila' ? (
             <Btn size="sm" variant={solved ? 'outline' : 'primary'} onClick={() => onOpen(it.id)}><Play className="w-3 h-3" />{solved ? 'Open' : 'Solve here'}</Btn>
           ) : (
@@ -116,11 +116,11 @@ export const GlobalBank: React.FC<{ notify: Notify; onOpen: (questionId: string)
 
         <div ref={listTop} className="min-w-0">
           <div className="flex flex-wrap gap-2 mb-3">
-            <TextInput placeholder="Search title, #number or Codeforces id (4A)" value={searchText} onChange={(e) => setSearchText(e.target.value)} className="!w-80" />
-            <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="!w-36">
+            <TextInput placeholder="Search title, #number or Codeforces id (4A)" value={searchText} onChange={(e) => setSearchText(e.target.value)} className="w-full sm:!w-80" />
+            <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="!w-36 flex-1 sm:flex-none">
               <option value="">Any level</option><option>Easy</option><option>Medium</option><option>Hard</option>
             </Select>
-            <Select value={status} onChange={(e) => setStatus(e.target.value)} className="!w-36">
+            <Select value={status} onChange={(e) => setStatus(e.target.value)} className="!w-36 flex-1 sm:flex-none">
               <option value="">Any status</option><option value="unsolved">Unsolved</option><option value="solved">Solved</option>
             </Select>
             <div className="flex-1" />

@@ -3,13 +3,14 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Terminal, LayoutDashboard, Code2, School, ClipboardList, BookOpen, LineChart, Trophy, Users, Upload, Link2, Building2,
-  Database, Activity, ScrollText, LogOut, FlaskConical, Settings, Layers, PanelLeftClose, PanelLeft, User
+  Database, Activity, ScrollText, LogOut, FlaskConical, Settings, Layers, PanelLeftClose, PanelLeft, User, Menu, X, Monitor
 } from 'lucide-react';
 import { loader } from '@monaco-editor/react';
 import { platformApi } from '../../services/platformApi';
 import { prefetch } from '../../services/dataCache';
-import { Btn, Modal, Notify, Spinner, cx } from './ui';
+import { Btn, DesktopOnlyGate, Modal, Notify, Spinner, cx } from './ui';
 import { ChangePasswordForm } from './shared';
+import { useIsMobileDevice } from './proctoring';
 import { ThemeToggle } from '../ThemeToggle';
 import { Logo } from '../Logo';
 import { ProfilePage } from '../ProfilePage';
@@ -88,6 +89,13 @@ const PREFETCH: Record<string, [string, () => Promise<any>][]> = {
   ]
 };
 
+const DESKTOP_ONLY_SECTIONS: Record<string, string[]> = {
+  student: ['practice', 'college'],
+  lecturer: ['questions'],
+  college_admin: ['import', 'questions'],
+  super_admin: ['questions']
+};
+
 const idle = (fn: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
 
 export const PlatformHome: React.FC<{
@@ -99,12 +107,22 @@ export const PlatformHome: React.FC<{
 }> = ({ user, notify, onLogout, onOpenLab, onUserChange }) => {
   const role = user.role || 'student';
   const items = NAV[role] || NAV.student;
+  const isMobile = useIsMobileDevice();
+  const desktopOnlyIds = DESKTOP_ONLY_SECTIONS[role] || [];
   const sectionKey = `tila:section:${role}`;
   const [section, setSectionState] = useState<string>(() => {
     const saved = sessionStorage.getItem(sectionKey);
     return saved && items.some((i) => i.id === saved) ? saved : items[0].id;
   });
-  const setSection = (s: string) => { setSectionState(s); sessionStorage.setItem(sectionKey, s); };
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const setSection = (s: string) => {
+    setSectionState(s);
+    if (s !== 'lab') sessionStorage.setItem(sectionKey, s);
+    setMobileNavOpen(false);
+  };
+  useEffect(() => {
+    if (!isMobile && section === 'lab') setSectionState(items[0].id);
+  }, [isMobile, section, items]);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     const saved = localStorage.getItem('tila:sidebarCollapsed');
     return saved ? saved === '1' : window.innerWidth < 1024;
@@ -120,17 +138,17 @@ export const PlatformHome: React.FC<{
     if (user.mustChangePassword) return;
     idle(() => {
       (PREFETCH[role] || []).forEach(([key, fn]) => prefetch(key, fn));
-      if (role === 'student' || role === 'lecturer' || role === 'super_admin') loader.init().catch(() => {});
+      if (!isMobile && (role === 'student' || role === 'lecturer' || role === 'super_admin')) loader.init().catch(() => {});
       // Fetch the other workspaces' code in the background too.
       if (role === 'student') import('./StudentWorkspace');
       if (role === 'lecturer') import('./LecturerWorkspace');
     });
-  }, [role, user.mustChangePassword]);
+  }, [role, user.mustChangePassword, isMobile]);
 
   if (user.mustChangePassword) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-8">
+        <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-6 sm:p-8">
           <h2 className="text-xl font-bold text-white mb-1">Set your password</h2>
           <p className="text-sm text-zinc-500 mb-5">{user.email}</p>
           <ChangePasswordForm forced notify={notify} onDone={() => onUserChange({ mustChangePassword: false })} />
@@ -140,15 +158,141 @@ export const PlatformHome: React.FC<{
     );
   }
 
-  const navBtn = (active: boolean) => cx(
+  const navBtn = (active: boolean, forceExpanded = false) => cx(
     'flex items-center rounded-lg text-xs font-medium border transition-colors',
-    collapsed ? 'w-9 h-9 justify-center' : 'w-full gap-2.5 px-3 py-2',
+    collapsed && !forceExpanded ? 'w-9 h-9 justify-center' : 'w-full gap-2.5 px-3 py-2',
     active ? 'bg-violet-600/20 text-violet-300 border-violet-500/30' : 'text-zinc-400 border-transparent hover:text-white hover:bg-zinc-900'
   );
 
+  const openLabOrGate = () => {
+    if (isMobile) {
+      setSection('lab');
+      return;
+    }
+    setMobileNavOpen(false);
+    onOpenLab();
+  };
+
+  const renderNavItems = (forceExpanded = false) => (
+    <>
+      {items.map((it) => {
+        const desktopOnly = isMobile && desktopOnlyIds.includes(it.id);
+        const isCollapsed = collapsed && !forceExpanded;
+        return (
+          <button key={it.id} onClick={() => setSection(it.id)} title={isCollapsed ? it.label : undefined} className={navBtn(section === it.id, forceExpanded)}>
+            {it.icon}
+            {!isCollapsed && <span className="flex-1 text-left truncate">{it.label}</span>}
+            {!isCollapsed && desktopOnly && (
+              <span title="Desktop / laptop required" className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[9px] font-semibold text-zinc-500">
+                <Monitor className="w-2.5 h-2.5" />PC
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {labAllowed && (
+        <>
+          {collapsed && !forceExpanded ? <div className="h-px w-6 bg-zinc-800 my-2" /> : <div className="pt-3 pb-1 px-3 text-[9px] font-bold uppercase tracking-wider text-zinc-600">Tools</div>}
+          <button onClick={openLabOrGate} title={collapsed && !forceExpanded ? 'AI Tutor Lab' : undefined} className={navBtn(section === 'lab', forceExpanded)}>
+            <FlaskConical className="w-4 h-4" />
+            {!(collapsed && !forceExpanded) && <span className="flex-1 text-left truncate">AI Tutor Lab</span>}
+            {!(collapsed && !forceExpanded) && isMobile && (
+              <span title="Desktop / laptop required" className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[9px] font-semibold text-zinc-500">
+                <Monitor className="w-2.5 h-2.5" />PC
+              </span>
+            )}
+          </button>
+        </>
+      )}
+    </>
+  );
+
+  const renderFooterExpanded = () => (
+    <>
+      <button
+        onClick={() => { setShowProfile(true); setMobileNavOpen(false); }}
+        className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-zinc-900/50 transition-colors group cursor-pointer"
+      >
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold group-hover:scale-105 transition-transform">
+          {user.name?.[0]?.toUpperCase() || '?'}
+        </div>
+        <div className="flex-1 min-w-0 text-left">
+          <div className="text-xs font-semibold text-white truncate">{user.name}</div>
+          <div className="text-[10px] text-zinc-500 truncate">View Profile</div>
+        </div>
+        <User className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-400" />
+      </button>
+      <div className="text-[10px] text-zinc-500 truncate mt-1 px-2">{user.college ? `${user.college.name} (${user.college.code})` : role === 'super_admin' ? 'All colleges' : 'Independent learner'}</div>
+      <div className="flex items-center gap-1 mt-2">
+        <ThemeToggle className="w-8 h-8" />
+        <Btn size="sm" variant="ghost" onClick={() => { setSettings(true); setMobileNavOpen(false); }}><Settings className="w-3.5 h-3.5" />Settings</Btn>
+        <Btn size="sm" variant="ghost" onClick={onLogout}><LogOut className="w-3.5 h-3.5" />Sign out</Btn>
+      </div>
+    </>
+  );
+
+  const activeLabel = section === 'lab' ? 'AI Tutor Lab' : items.find((i) => i.id === section)?.label || 'Workspace';
+
   return (
-    <div className="flex h-screen bg-black text-white overflow-hidden">
-      <aside className={cx('flex-shrink-0 border-r border-zinc-800/70 flex flex-col transition-all duration-200', collapsed ? 'w-14' : 'w-56')}>
+    <div className="flex flex-col md:flex-row h-screen supports-[height:100dvh]:h-[100dvh] bg-black text-white overflow-hidden">
+      {/* Mobile top bar */}
+      <header className="md:hidden h-14 flex-shrink-0 border-b border-zinc-800/70 bg-black px-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-300 hover:text-white hover:bg-zinc-900 border border-zinc-800/80 flex-shrink-0"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <Logo className="w-7 h-7 flex-shrink-0" />
+          <div className="min-w-0">
+            <div className="text-sm font-bold leading-tight truncate">{activeLabel}</div>
+            <div className="text-[10px] text-zinc-500 leading-tight truncate">NextGen Scholars · {ROLE_LABEL[role]}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <ThemeToggle className="w-8 h-8" />
+          <button
+            onClick={() => setShowProfile(true)}
+            className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold"
+            title={`${user.name} - View Profile`}
+          >
+            {user.name?.[0]?.toUpperCase() || '?'}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile slide-over navigation drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-[120] md:hidden flex">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMobileNavOpen(false)} />
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-zinc-950 border-r border-zinc-800 flex flex-col animate-slideIn">
+            <div className="h-14 flex items-center justify-between px-3 border-b border-zinc-800/70">
+              <div className="flex items-center gap-2 min-w-0">
+                <Logo className="w-7 h-7" />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold leading-tight truncate">NextGen Scholars</div>
+                  <div className="text-[10px] text-zinc-500 leading-tight truncate">Coding Platform · {ROLE_LABEL[role]}</div>
+                </div>
+              </div>
+              <button onClick={() => setMobileNavOpen(false)} aria-label="Close navigation menu"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-900">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-0.5">
+              {renderNavItems(true)}
+            </nav>
+            <div className="border-t border-zinc-800/70 p-3">
+              {renderFooterExpanded()}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop sidebar */}
+      <aside className={cx('hidden md:flex flex-shrink-0 border-r border-zinc-800/70 flex-col transition-all duration-200', collapsed ? 'w-14' : 'w-56')}>
         <div className={cx('h-14 flex items-center border-b border-zinc-800/70', collapsed ? 'justify-center px-1' : 'justify-between px-3')}>
           {!collapsed && (
             <div className="flex items-center gap-2 min-w-0">
@@ -165,26 +309,14 @@ export const PlatformHome: React.FC<{
           </button>
         </div>
         <nav className={cx('flex-1 overflow-y-auto py-2 space-y-0.5', collapsed ? 'px-2.5 flex flex-col items-center' : 'px-2')}>
-          {items.map((it) => (
-            <button key={it.id} onClick={() => setSection(it.id)} title={collapsed ? it.label : undefined} className={navBtn(section === it.id)}>
-              {it.icon}{!collapsed && it.label}
-            </button>
-          ))}
-          {labAllowed && (
-            <>
-              {collapsed ? <div className="h-px w-6 bg-zinc-800 my-2" /> : <div className="pt-3 pb-1 px-3 text-[9px] font-bold uppercase tracking-wider text-zinc-600">Tools</div>}
-              <button onClick={onOpenLab} title={collapsed ? 'AI Tutor Lab' : undefined} className={navBtn(false)}>
-                <FlaskConical className="w-4 h-4" />{!collapsed && 'AI Tutor Lab'}
-              </button>
-            </>
-          )}
+          {renderNavItems(false)}
         </nav>
         <div className={cx('border-t border-zinc-800/70', collapsed ? 'p-2 flex flex-col items-center gap-1' : 'p-3')}>
           {collapsed ? (
             <>
-              <button 
-                onClick={() => setShowProfile(true)} 
-                className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold hover:scale-105 transition-transform cursor-pointer" 
+              <button
+                onClick={() => setShowProfile(true)}
+                className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold hover:scale-105 transition-transform cursor-pointer"
                 title={`${user.name} - View Profile`}
               >
                 {user.name?.[0]?.toUpperCase() || '?'}
@@ -194,37 +326,27 @@ export const PlatformHome: React.FC<{
               <button onClick={onLogout} title="Sign out" className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900"><LogOut className="w-4 h-4" /></button>
             </>
           ) : (
-            <>
-              <button 
-                onClick={() => setShowProfile(true)}
-                className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-zinc-900/50 transition-colors group cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center text-xs font-bold group-hover:scale-105 transition-transform">
-                  {user.name?.[0]?.toUpperCase() || '?'}
-                </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <div className="text-xs font-semibold text-white truncate">{user.name}</div>
-                  <div className="text-[10px] text-zinc-500 truncate">View Profile</div>
-                </div>
-                <User className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-400" />
-              </button>
-              <div className="text-[10px] text-zinc-500 truncate mt-1">{user.college ? `${user.college.name} (${user.college.code})` : role === 'super_admin' ? 'All colleges' : 'Independent learner'}</div>
-              <div className="flex items-center gap-1 mt-2">
-                <ThemeToggle className="w-8 h-8" />
-                <Btn size="sm" variant="ghost" onClick={() => setSettings(true)}><Settings className="w-3.5 h-3.5" />Settings</Btn>
-                <Btn size="sm" variant="ghost" onClick={onLogout}><LogOut className="w-3.5 h-3.5" />Sign out</Btn>
-              </div>
-            </>
+            renderFooterExpanded()
           )}
         </div>
       </aside>
       <main className="flex-1 min-w-0 overflow-y-auto">
-        <Suspense fallback={<Spinner />}>
-          {role === 'student' && <StudentWorkspace section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
-          {role === 'lecturer' && <LecturerWorkspace section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
-          {role === 'college_admin' && <CollegeAdminWorkspace section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
-          {role === 'super_admin' && <SuperAdminConsole section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
-        </Suspense>
+        {isMobile && section === 'lab' ? (
+          <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+            <DesktopOnlyGate
+              feature="AI Tutor Lab"
+              description="The AI Tutor Lab includes a multi-file code editor and interactive debugging notebooks designed for desktop and laptop computers."
+              onBack={() => setSection(items[0].id)}
+            />
+          </div>
+        ) : (
+          <Suspense fallback={<Spinner />}>
+            {role === 'student' && <StudentWorkspace section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
+            {role === 'lecturer' && <LecturerWorkspace section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
+            {role === 'college_admin' && <CollegeAdminWorkspace section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
+            {role === 'super_admin' && <SuperAdminConsole section={section as any} setSection={(s) => setSection(s)} user={user} notify={notify} />}
+          </Suspense>
+        )}
       </main>
       {settings && (
         <Modal title="Account settings" onClose={() => setSettings(false)}>

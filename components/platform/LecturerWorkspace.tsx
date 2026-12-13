@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Trash2, Upload, Sparkles, Eye, Pencil, BarChart3, Download, RefreshCw, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { Plus, Trash2, Upload, Sparkles, Eye, Pencil, BarChart3, Download, RefreshCw, ArrowUp, ArrowDown, X, Monitor } from 'lucide-react';
 import { platformApi } from '../../services/platformApi';
 import {
-  Badge, Btn, Card, CheckList, Empty, Field, Markdown, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, Tabs,
+  Badge, Btn, Card, CheckList, DesktopOnlyGate, Empty, Field, Markdown, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, Tabs,
   DateTimeInput, RichTextArea, TextArea, TextInput, downloadCsv, fmtDate, toLocalInput, useLoad, cx
 } from './ui';
 import { QuestionManager, QuestionEditor, MCQEditor } from './QuestionManager';
 import { AudiencePicker, LeaderboardPanel } from './shared';
 import { LANGUAGE_LABELS } from './coding';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
+import { useIsMobileDevice } from './proctoring';
 
 export type LecturerSection = 'dashboard' | 'questions' | 'assessments' | 'materials' | 'leaderboard';
 const ALL_LANGS = ['python', 'javascript', 'java', 'cpp', 'c'];
@@ -25,8 +26,8 @@ const QuestionPicker: React.FC<{ selected: string[]; onAdd: (q: any) => void }> 
   }, [scope, search]);
   return (
     <div>
-      <div className="flex gap-2 mb-2">
-        <Select value={scope} onChange={(e) => setScope(e.target.value as any)} className="!w-48">
+      <div className="flex flex-col sm:flex-row gap-2 mb-2">
+        <Select value={scope} onChange={(e) => setScope(e.target.value as any)} className="sm:!w-48">
           <option value="college">College bank (approved)</option>
           <option value="global">NextGen global bank</option>
         </Select>
@@ -110,7 +111,7 @@ const AssessmentEditor: React.FC<{ id: string | null; user: any; notify: Notify;
         <div className="space-y-3">
           <Field label="Title"><TextInput value={a.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field label="Description / instructions"><RichTextArea rows={3} value={a.description} onChange={(description) => set({ description })} /></Field>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Field label="Type"><Select value={a.type} onChange={(e) => set({ type: e.target.value })}><option value="test">Timed test</option><option value="assignment">Assignment</option></Select></Field>
             <Field label="Duration (minutes)" hint="Per attempt; capped at the end time"><TextInput type="number" min={1} value={a.durationMinutes} onChange={(e) => set({ durationMinutes: Number(e.target.value) })} /></Field>
             <Field label="Opens at"><DateTimeInput value={a.startAt} onChange={(startAt) => set({ startAt })} clearable={false} /></Field>
@@ -326,7 +327,7 @@ const AssessmentResults: React.FC<{ assessment: any; notify: Notify; onClose: ()
   );
 };
 
-const Assessments: React.FC<{ user: any; notify: Notify }> = ({ user, notify }) => {
+const Assessments: React.FC<{ user: any; notify: Notify; isMobile?: boolean }> = ({ user, notify, isMobile }) => {
   const { data, loading, reload } = useLoad(() => platformApi.assessments.manage(), [], 'lecturer:assessments');
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
   const [results, setResults] = useState<any>(null);
@@ -334,27 +335,34 @@ const Assessments: React.FC<{ user: any; notify: Notify }> = ({ user, notify }) 
   const list = (data as any[]) || [];
   return (
     <div>
-      <div className="flex justify-end mb-3"><Btn onClick={() => setEditing(null)}><Plus className="w-3.5 h-3.5" />New assessment</Btn></div>
+      {isMobile ? (
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-800/50 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
+          <Monitor className="w-4 h-4 text-amber-400 flex-shrink-0" />
+          <span>Creating or editing assessments requires a desktop or laptop computer. You can view assessments and student results here.</span>
+        </div>
+      ) : (
+        <div className="flex justify-end mb-3"><Btn onClick={() => setEditing(null)}><Plus className="w-3.5 h-3.5" />New assessment</Btn></div>
+      )}
       {loading ? <Spinner /> : list.length === 0 ? <Empty>No assessments yet. Build one from the global bank and your college questions.</Empty> : (
         <Table head={['Title', 'Phase', 'Window', 'Duration', 'Questions', 'Students', '']}>
           {list.map((a) => (
             <tr key={a._id}>
               <Td className="text-white">{a.title}<div className="text-[11px] text-zinc-500">{[...(a.audience?.departments || []), ...(a.audience?.batches || [])].join(', ') || 'Whole college'} · results {a.resultPolicy.replace('_', ' ')}</div></Td>
               <Td><Badge>{a.phase}</Badge></Td>
-              <Td className="text-xs">{fmtDate(a.startAt)}<br />→ {fmtDate(a.endAt)}</Td>
-              <Td>{a.durationMinutes} min</Td>
-              <Td>{a.questions.length} · {a.totalMarks} marks</Td>
+              <Td className="text-xs whitespace-nowrap">{fmtDate(a.startAt)}<br />→ {fmtDate(a.endAt)}</Td>
+              <Td className="whitespace-nowrap">{a.durationMinutes} min</Td>
+              <Td className="whitespace-nowrap">{a.questions.length} · {a.totalMarks} marks</Td>
               <Td>{a.studentCount}</Td>
               <Td>
                 <div className="flex gap-1 justify-end">
-                  {a.status === 'draft' && <>
+                  {a.status === 'draft' && !isMobile && <>
                     <Btn size="sm" variant="ghost" onClick={() => setEditing(a._id)}><Pencil className="w-3.5 h-3.5" /></Btn>
                     <Btn size="sm" variant="success" onClick={() => act(() => platformApi.assessments.publish(a._id), 'Published')}><Upload className="w-3.5 h-3.5" />Publish</Btn>
                     <Btn size="sm" variant="ghost" onClick={() => { if (confirm('Delete this draft?')) act(() => platformApi.assessments.remove(a._id), 'Deleted'); }}><Trash2 className="w-3.5 h-3.5" /></Btn>
                   </>}
                   {a.status !== 'draft' && <>
                     <Btn size="sm" variant="outline" onClick={() => setResults(a)}><BarChart3 className="w-3.5 h-3.5" />Results</Btn>
-                    {a.attemptCount === 0 && <Btn size="sm" variant="ghost" onClick={() => act(() => platformApi.assessments.unpublish(a._id), 'Moved back to draft')}>Unpublish</Btn>}
+                    {a.attemptCount === 0 && !isMobile && <Btn size="sm" variant="ghost" onClick={() => act(() => platformApi.assessments.unpublish(a._id), 'Moved back to draft')}>Unpublish</Btn>}
                   </>}
                 </div>
               </Td>
@@ -385,8 +393,8 @@ const MaterialEditor: React.FC<{ material: any; notify: Notify; onClose: (change
   return (
     <Modal title={m._id ? 'Edit material' : 'New material'} wide onClose={() => onClose(false)} footer={<Btn loading={busy} onClick={save}>Save draft</Btn>}>
       {m.aiGenerated && <div className="text-xs text-fuchsia-300 mb-3">AI-generated draft — review for accuracy before approving.</div>}
-      <div className="grid grid-cols-4 gap-2 mb-3">
-        <Field label="Title" className="col-span-2"><TextInput value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} /></Field>
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3">
+        <Field label="Title" className="sm:col-span-2"><TextInput value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} /></Field>
         <Field label="Type"><Select value={m.type} onChange={(e) => setM({ ...m, type: e.target.value })}><option value="notes">Notes</option><option value="quiz">Quiz</option><option value="revision">Revision sheet</option><option value="study_plan">Study plan</option><option value="assignment">Assignment</option></Select></Field>
         <Field label="Due (assignments)"><DateTimeInput value={m.dueAt ? toLocalInput(m.dueAt) : ''} onChange={(dueAt) => setM((p: any) => ({ ...p, dueAt }))} placeholder="No due date" /></Field>
       </div>
@@ -400,9 +408,10 @@ const MaterialEditor: React.FC<{ material: any; notify: Notify; onClose: (change
   );
 };
 
-const Materials: React.FC<{ user: any; notify: Notify }> = ({ user, notify }) => {
+const Materials: React.FC<{ user: any; notify: Notify; isMobile?: boolean }> = ({ user, notify, isMobile }) => {
   const { data, loading, reload } = useLoad(() => platformApi.materials.list(true), [], 'lecturer:materials');
   const [editing, setEditing] = useState<any>(undefined);
+  const [viewing, setViewing] = useState<any>(null);
   const [publishing, setPublishing] = useState<any>(null);
   const [audience, setAudience] = useState({ departments: [] as string[], batches: [] as string[] });
   const [gen, setGen] = useState<any>(null);
@@ -411,32 +420,36 @@ const Materials: React.FC<{ user: any; notify: Notify }> = ({ user, notify }) =>
   const list = (data as any[]) || [];
   return (
     <div>
-      <div className="flex justify-end gap-2 mb-3">
-        <Btn variant="outline" onClick={() => setGen({ topic: '', type: 'notes', instructions: '' })}><Sparkles className="w-3.5 h-3.5" />AI generate</Btn>
-        <Btn onClick={() => setEditing(null)}><Plus className="w-3.5 h-3.5" />New material</Btn>
-      </div>
+      {!isMobile && (
+        <div className="flex flex-wrap justify-end gap-2 mb-3">
+          <Btn variant="outline" onClick={() => setGen({ topic: '', type: 'notes', instructions: '' })}><Sparkles className="w-3.5 h-3.5" />AI generate</Btn>
+          <Btn onClick={() => setEditing(null)}><Plus className="w-3.5 h-3.5" />New material</Btn>
+        </div>
+      )}
       {loading ? <Spinner /> : list.length === 0 ? <Empty>No learning material yet.</Empty> : (
         <Table head={['Title', 'Type', 'Status', 'Audience', 'Updated', '']}>
           {list.map((m) => (
             <tr key={m._id}>
               <Td className="text-white">{m.title} {m.aiGenerated && <Badge tone="ai">AI</Badge>}</Td>
-              <Td>{m.type.replace('_', ' ')}</Td>
+              <Td className="whitespace-nowrap">{m.type.replace('_', ' ')}</Td>
               <Td><Badge>{m.status}</Badge></Td>
               <Td className="text-xs">{m.status === 'published' ? ([...(m.audience?.departments || []), ...(m.audience?.batches || [])].join(', ') || 'Whole college') : '—'}</Td>
-              <Td className="text-xs">{fmtDate(m.updatedAt)}</Td>
+              <Td className="text-xs whitespace-nowrap">{fmtDate(m.updatedAt)}</Td>
               <Td>
                 <div className="flex gap-1 justify-end">
-                  <Btn size="sm" variant="ghost" onClick={() => setEditing(m)}><Pencil className="w-3.5 h-3.5" /></Btn>
+                  <Btn size="sm" variant="ghost" title="Preview" onClick={() => setViewing(m)}><Eye className="w-3.5 h-3.5" /></Btn>
+                  {!isMobile && <Btn size="sm" variant="ghost" onClick={() => setEditing(m)}><Pencil className="w-3.5 h-3.5" /></Btn>}
                   {m.status === 'draft' && <Btn size="sm" variant="outline" onClick={() => act(() => platformApi.materials.approve(m._id), 'Approved')}>Approve</Btn>}
                   {(m.status === 'approved' || m.status === 'published') && <Btn size="sm" variant="success" onClick={() => { setAudience({ departments: m.audience?.departments || [], batches: m.audience?.batches || [] }); setPublishing(m); }}><Upload className="w-3.5 h-3.5" />{m.status === 'published' ? 'Audience' : 'Publish'}</Btn>}
                   {m.status === 'published' && <Btn size="sm" variant="ghost" onClick={() => act(() => platformApi.materials.unpublish(m._id), 'Unpublished')}>Unpublish</Btn>}
-                  <Btn size="sm" variant="ghost" onClick={() => { if (confirm('Delete this material?')) act(() => platformApi.materials.remove(m._id), 'Deleted'); }}><Trash2 className="w-3.5 h-3.5" /></Btn>
+                  {!isMobile && <Btn size="sm" variant="ghost" onClick={() => { if (confirm('Delete this material?')) act(() => platformApi.materials.remove(m._id), 'Deleted'); }}><Trash2 className="w-3.5 h-3.5" /></Btn>}
                 </div>
               </Td>
             </tr>
           ))}
         </Table>
       )}
+      {viewing && <Modal title={viewing.title} wide onClose={() => setViewing(null)}><Markdown text={viewing.content} /></Modal>}
       {editing !== undefined && <MaterialEditor material={editing} notify={notify} onClose={(c) => { setEditing(undefined); if (c) reload(); }} />}
       {publishing && (
         <Modal title={`Publish "${publishing.title}"`} onClose={() => setPublishing(null)} footer={<Btn variant="success" onClick={() => act(() => platformApi.materials.publish(publishing._id, audience), 'Published').then(() => setPublishing(null))}>Publish</Btn>}>
@@ -527,6 +540,7 @@ const Dashboard: React.FC<{ go: (s: LecturerSection) => void; userId: string }> 
 };
 
 export const LecturerWorkspace: React.FC<{ section: LecturerSection; setSection: (s: LecturerSection) => void; user: any; notify: Notify }> = ({ section, setSection, user, notify }) => {
+  const isMobile = useIsMobileDevice();
   const titles: Record<LecturerSection, [string, string]> = {
     dashboard: [`Welcome, ${user.name}`, `${user.college?.name || ''}${user.assignedDepartments?.length ? ` · ${user.assignedDepartments.join(', ')}` : ''}`],
     questions: ['Question Bank', 'Create questions or generate drafts with AI. Nothing reaches students until you approve and publish it.'],
@@ -535,12 +549,19 @@ export const LecturerWorkspace: React.FC<{ section: LecturerSection; setSection:
     leaderboard: ['Leaderboards', 'College and global rankings.']
   };
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <PageHeader title={titles[section][0]} subtitle={titles[section][1]} />
       {section === 'dashboard' && <Dashboard go={setSection} userId={String(user.id)} />}
-      {section === 'questions' && <QuestionManager user={user} notify={notify} />}
-      {section === 'assessments' && <Assessments user={user} notify={notify} />}
-      {section === 'materials' && <Materials user={user} notify={notify} />}
+      {section === 'questions' && (isMobile ? (
+        <DesktopOnlyGate
+          feature="Question Bank & Authoring"
+          description="Creating, editing, previewing, and bulk-importing coding or MCQ questions requires a desktop or laptop computer."
+          availableHint="On mobile, you can still view your dashboard, assessment results, learning materials, and leaderboards."
+          onBack={() => setSection('dashboard')}
+        />
+      ) : <QuestionManager user={user} notify={notify} />)}
+      {section === 'assessments' && <Assessments user={user} notify={notify} isMobile={isMobile} />}
+      {section === 'materials' && <Materials user={user} notify={notify} isMobile={isMobile} />}
       {section === 'leaderboard' && <LeaderboardPanel user={user} notify={notify} />}
     </div>
   );

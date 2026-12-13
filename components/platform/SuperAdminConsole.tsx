@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Plus, Pencil, UserPlus, Link2, Copy, Power, PauseCircle, RefreshCw } from 'lucide-react';
 import { platformApi } from '../../services/platformApi';
-import { Badge, Btn, Card, DateTimeInput, Empty, Field, ListInput, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, TextInput, fmtDate, toLocalInput, useLoad } from './ui';
+import { Badge, Btn, Card, DateTimeInput, DesktopOnlyGate, Empty, Field, ListInput, Modal, Notify, PageHeader, Select, Spinner, Stat, Table, Td, TextInput, fmtDate, toLocalInput, useLoad } from './ui';
 import { CredentialsList } from './shared';
 import { QuestionManager } from './QuestionManager';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
+import { useIsMobileDevice } from './proctoring';
 
 export type SuperAdminSection = 'overview' | 'colleges' | 'questions' | 'usage' | 'users' | 'audit';
 
@@ -38,13 +39,13 @@ const CollegeForm: React.FC<{ college?: any; notify: Notify; onClose: (changed: 
     <Modal title={college ? `Edit ${college.name}` : 'Authorize a new college'} wide onClose={() => onClose(false)} footer={<Btn loading={busy} onClick={save}>{college ? 'Save' : 'Create college'}</Btn>}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            <Field label="College name" className="col-span-2"><TextInput value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <Field label="College name" className="sm:col-span-2"><TextInput value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Code"><TextInput value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} placeholder="ABC001" /></Field>
           </div>
           <Field label="Verified contact email"><TextInput value={f.contactEmail} onChange={(e) => setF({ ...f, contactEmail: e.target.value })} /></Field>
           <Field label="Allowed email domains (informational)" hint="Not used on its own to grant access."><ListInput value={f.allowedEmailDomains} onChange={(v) => setF({ ...f, allowedEmailDomains: v })} placeholder="abc.edu.in" /></Field>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Field label="Status"><Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="pending">Pending</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="expired">Expired</option></Select></Field>
             <Field label="Valid until"><DateTimeInput value={f.validUntil} onChange={(validUntil) => setF({ ...f, validUntil })} placeholder="No expiry" /></Field>
           </div>
@@ -54,7 +55,7 @@ const CollegeForm: React.FC<{ college?: any; notify: Notify; onClose: (changed: 
           </>}
         </div>
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Field label="Student capacity"><TextInput type="number" min={0} value={f.studentCapacity} onChange={(e) => setF({ ...f, studentCapacity: e.target.value })} /></Field>
             <Field label="Lecturer capacity"><TextInput type="number" min={0} value={f.lecturerCapacity} onChange={(e) => setF({ ...f, lecturerCapacity: e.target.value })} /></Field>
             <Field label="AI requests / month" hint="0 = unlimited"><TextInput type="number" min={0} value={f.aiMonthlyRequestBudget} onChange={(e) => setF({ ...f, aiMonthlyRequestBudget: e.target.value })} /></Field>
@@ -96,7 +97,7 @@ const AdminAccess: React.FC<{ college: any; notify: Notify; onClose: () => void 
         ) : <div className="text-sm text-zinc-500">No college admin yet.</div>}
         <Field label="Name"><TextInput value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Email"><TextInput value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Btn onClick={create} disabled={!name || !email}><UserPlus className="w-3.5 h-3.5" />Create with temporary password</Btn>
           <Btn variant="outline" onClick={invite}><Link2 className="w-3.5 h-3.5" />Send invite link instead</Btn>
         </div>
@@ -258,9 +259,9 @@ const Users: React.FC = () => {
   const { data, loading } = useLoad(() => platformApi.admin.users({ search, role }), [search, role]);
   return (
     <div>
-      <div className="flex gap-2 mb-3">
+      <div className="flex flex-col sm:flex-row gap-2 mb-3">
         <TextInput placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Select value={role} onChange={(e) => setRole(e.target.value)} className="!w-44"><option value="">All roles</option><option value="super_admin">Super admin</option><option value="college_admin">College admin</option><option value="lecturer">Lecturer</option><option value="student">Student</option></Select>
+        <Select value={role} onChange={(e) => setRole(e.target.value)} className="sm:!w-44"><option value="">All roles</option><option value="super_admin">Super admin</option><option value="college_admin">College admin</option><option value="lecturer">Lecturer</option><option value="student">Student</option></Select>
       </div>
       {loading ? <Spinner /> : (
         <Table head={['Name', 'Email', 'Role', 'College', 'Status', 'Joined']}>
@@ -283,6 +284,7 @@ const Audit: React.FC = () => {
 };
 
 export const SuperAdminConsole: React.FC<{ section: SuperAdminSection; setSection?: (s: SuperAdminSection) => void; user: any; notify: Notify }> = ({ section, setSection, user, notify }) => {
+  const isMobile = useIsMobileDevice();
   const titles: Record<SuperAdminSection, [string, string]> = {
     overview: ['Platform overview', 'NextGen Scholars platform owner console'],
     colleges: ['Colleges', 'Authorize colleges, set capacity and entitlements, suspend or renew access.'],
@@ -292,11 +294,19 @@ export const SuperAdminConsole: React.FC<{ section: SuperAdminSection; setSectio
     audit: ['Audit log', 'Sensitive administrative and publishing actions.']
   };
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <PageHeader title={titles[section][0]} subtitle={titles[section][1]} />
       {section === 'overview' && <Overview userId={String(user.id)} go={(s) => setSection?.(s)} />}
       {section === 'colleges' && <Colleges notify={notify} />}
-      {section === 'questions' && <QuestionManager user={user} notify={notify} />}
+      {section === 'questions' && (isMobile ? (
+        <DesktopOnlyGate
+          feature="Global Question Bank"
+          description="Authoring, editing, and bulk-importing coding problems in the global question bank requires a desktop or laptop computer."
+          availableHint="On mobile, you can still view the platform overview, colleges, AI usage, users, and audit logs."
+          onBack={() => setSection?.('overview')}
+          backLabel="Back to Overview"
+        />
+      ) : <QuestionManager user={user} notify={notify} />)}
       {section === 'usage' && <Usage />}
       {section === 'users' && <Users />}
       {section === 'audit' && <Audit />}

@@ -103,6 +103,22 @@ export const isMobileDevice = (): boolean => {
   return (coarse && touch) || (touch && smallScreen) || (uaMobile && touch) || (coarse && smallScreen);
 };
 
+/** Reactive version of isMobileDevice() so layout and feature gates stay in sync on viewport/device changes. */
+export const useIsMobileDevice = (): boolean => {
+  const [mobile, setMobile] = useState<boolean>(() => isMobileDevice());
+  useEffect(() => {
+    const update = () => setMobile(isMobileDevice());
+    const mq = window.matchMedia?.('(pointer: coarse)');
+    window.addEventListener('resize', update);
+    mq?.addEventListener?.('change', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      mq?.removeEventListener?.('change', update);
+    };
+  }, []);
+  return mobile;
+};
+
 export const enterFullscreen = async () => {
   const el: any = document.documentElement;
   try {
@@ -131,14 +147,14 @@ const environmentSnapshot = (extensions: string[]) => {
 // ---------- Pre-exam check screen ----------
 
 const Row: React.FC<{ icon: React.ReactNode; title: string; detail: React.ReactNode; state: 'ok' | 'fail' | 'warn' | 'off'; action?: React.ReactNode }> = ({ icon, title, detail, state, action }) => (
-  <div className={cx('flex items-start gap-3 border rounded-xl p-3', state === 'fail' ? 'border-red-800/70 bg-red-950/20' : state === 'ok' ? 'border-emerald-800/50 bg-emerald-950/10' : 'border-zinc-800')}>
+  <div className={cx('flex flex-wrap items-start gap-3 border rounded-xl p-3', state === 'fail' ? 'border-red-800/70 bg-red-950/20' : state === 'ok' ? 'border-emerald-800/50 bg-emerald-950/10' : 'border-zinc-800')}>
     <div className="mt-0.5 text-zinc-400">{icon}</div>
-    <div className="flex-1 min-w-0">
+    <div className="flex-1 min-w-[12rem]">
       <div className="flex items-center gap-2 text-sm font-semibold text-white">
         {title}
-        {state === 'ok' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-        {state === 'fail' && <XCircle className="w-4 h-4 text-red-400" />}
-        {state === 'warn' && <AlertTriangle className="w-4 h-4 text-amber-400" />}
+        {state === 'ok' && <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />}
+        {state === 'fail' && <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />}
+        {state === 'warn' && <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />}
       </div>
       <div className="text-xs text-zinc-400 mt-0.5">{detail}</div>
     </div>
@@ -209,8 +225,8 @@ export const AssessmentGate: React.FC<{
   const cancel = async () => { await exitFullscreen(); onCancel(); };
 
   return (
-    <div className="min-h-full flex items-start justify-center p-6">
-      <div className="w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-2xl p-6">
+    <div className="min-h-full flex items-start justify-center p-3 sm:p-6">
+      <div className="w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-2xl p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-1">
           <ShieldCheck className="w-5 h-5 text-violet-400" />
           <h2 className="text-lg font-bold text-white">Exam check — {assessment.title}</h2>

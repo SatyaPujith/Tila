@@ -62,8 +62,8 @@ export const DashboardGrid: React.FC<{ storageKey: string; widgets: Widget[] }> 
 
   return (
     <div>
-      <div className="flex items-center justify-end gap-2 mb-3">
-        {editing && <span className="text-[11px] text-zinc-500 mr-auto">Drag cards by the handle to reorder. Use the width buttons, or drag a card's bottom-right corner to change its height.</span>}
+      <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
+        {editing && <span className="text-[11px] text-zinc-500 mr-auto hidden sm:inline">Drag cards by the handle to reorder. Use the width buttons, or drag a card's bottom-right corner to change its height.</span>}
         {editing && (
           <button onClick={() => setLayout(empty())} className="flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg hover:bg-zinc-900">
             <RotateCcw className="w-3.5 h-3.5" />Reset layout
@@ -155,7 +155,7 @@ const ResizableBody: React.FC<{ height?: number; resizable: boolean; onResize: (
   const startH = useRef(0);
   return (
     <div ref={ref}
-      className={cx(className, 'overflow-auto', resizable && 'resize-y')}
+      className={cx(className, 'overflow-auto', resizable && 'lg:resize-y')}
       style={{ height: height ? `${height}px` : undefined, minHeight: resizable ? 80 : undefined }}
       onMouseDown={() => { startH.current = ref.current?.offsetHeight || 0; }}
       onMouseUp={() => {
@@ -188,5 +188,5 @@ export function ShowMore<T>({ items, initial = 5, render, empty }: { items: T[];
 
 // Responsive tile grid: as many columns as fit, so it adapts to the card width.
 export const AutoGrid: React.FC<{ min?: number; children: React.ReactNode; className?: string }> = ({ min = 170, children, className }) => (
-  <div className={cx('grid gap-2', className)} style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))` }}>{children}</div>
+  <div className={cx('grid gap-2', className)} style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${min}px, 100%), 1fr))` }}>{children}</div>
 );

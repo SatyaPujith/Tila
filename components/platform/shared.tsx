@@ -61,17 +61,17 @@ export const LeaderboardPanel: React.FC<{ user: any; notify: Notify }> = ({ user
     <div>
       <Tabs active={tab} onChange={setTab} tabs={[...(hasCollege ? [{ id: 'college', label: `${user.college.name}` }] : []), { id: 'global', label: 'Global (all colleges)' }]} />
       {tab === 'college' && (
-        <div className="flex flex-wrap gap-2 mb-3">
-          <Select value={department} onChange={(e) => setDepartment(e.target.value)} className="!w-48">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2 mb-3">
+          <Select value={department} onChange={(e) => setDepartment(e.target.value)} className="sm:!w-48">
             <option value="">All departments</option>
             {(user.college?.departments || []).map((d: string) => <option key={d}>{d}</option>)}
           </Select>
-          <Select value={batch} onChange={(e) => setBatch(e.target.value)} className="!w-40">
+          <Select value={batch} onChange={(e) => setBatch(e.target.value)} className="sm:!w-40">
             <option value="">All batches</option>
             {(user.college?.batches || []).map((b: string) => <option key={b}>{b}</option>)}
           </Select>
           {isStaff && <>
-            <div className="flex-1" />
+            <div className="hidden sm:block sm:flex-1" />
             <Btn variant="outline" loading={exporting} onClick={exportExcel} title="All students of the college with the filters above">
               <FileSpreadsheet className="w-3.5 h-3.5" />Download Excel
             </Btn>

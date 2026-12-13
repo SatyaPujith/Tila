@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Trophy, BookOpen, Clock, Target, Flame, ChevronRight } from 'lucide-react';
+import { Trophy, BookOpen, Clock, Target, Flame, ChevronRight, Monitor } from 'lucide-react';
 import { platformApi } from '../../services/platformApi';
-import { Badge, Btn, Card, Empty, Markdown, Modal, Notify, PageHeader, Spinner, Stat, Table, Td, Tabs, cx, fmtDate, useLoad } from './ui';
+import { Badge, Btn, Card, DesktopOnlyGate, Empty, Markdown, Modal, Notify, PageHeader, Spinner, Stat, Table, Td, Tabs, cx, fmtDate, useLoad } from './ui';
 import { PracticeSolver, QuestionList } from './coding';
 import { AssessmentRunner } from './AssessmentRunner';
-import { AssessmentGate } from './proctoring';
+import { AssessmentGate, useIsMobileDevice } from './proctoring';
 import { LeaderboardPanel } from './shared';
 import { GlobalBank } from './GlobalBank';
 import { AutoGrid, DashboardGrid, ShowMore, Widget } from './DashboardGrid';
@@ -13,7 +13,7 @@ export type StudentSection = 'dashboard' | 'practice' | 'college' | 'assessments
 
 // Auto-fills as many columns as fit, so it adapts to the card width and to more topics.
 const TopicGrid: React.FC<{ topics: any[]; onPick: (t: string) => void }> = ({ topics, onPick }) => (
-  <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
+  <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))' }}>
     {topics.map((t) => {
       const pct = t.total ? Math.round((t.solved / t.total) * 100) : 0;
       return (
@@ -111,7 +111,7 @@ const Dashboard: React.FC<{ go: (s: StudentSection, arg?: string) => void; hasCo
 };
 
 // Starting or resuming always goes through the exam check screen (full screen, displays, extensions).
-const Assessments: React.FC<{ onStart: (assessment: any) => void; notify: Notify }> = ({ onStart, notify }) => {
+const Assessments: React.FC<{ onStart: (assessment: any) => void; notify: Notify; isMobile?: boolean }> = ({ onStart, notify, isMobile }) => {
   const { data, loading, error } = useLoad(() => platformApi.assessments.available(), [], 'student:assessments');
   const [starting] = useState('');
   const [board, setBoard] = useState<any>(null);
@@ -122,22 +122,28 @@ const Assessments: React.FC<{ onStart: (assessment: any) => void; notify: Notify
   if (!list.length) return <Empty>No assessments have been assigned to you.</Empty>;
   return (
     <>
+      {isMobile && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-800/50 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
+          <Monitor className="w-4 h-4 text-amber-400 flex-shrink-0" />
+          <span>Assessments can only be started on a desktop or laptop computer. You can view your schedule, scores, and rankings here.</span>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {list.map((a) => (
           <div key={a.id} className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
             <div className="flex items-start gap-2">
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <div className="font-semibold text-white">{a.title}</div>
                 {a.description && <div className="mt-0.5 max-h-56 overflow-y-auto"><Markdown text={a.description} className="!text-xs !text-zinc-400" /></div>}
               </div>
               <Badge>{a.phase}</Badge>
             </div>
-            <div className="grid grid-cols-2 gap-1 text-xs text-zinc-400 mt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-zinc-400 mt-3">
               <div>Opens: {fmtDate(a.startAt)}</div><div>Closes: {fmtDate(a.endAt)}</div>
               <div>Duration: {a.durationMinutes} min</div><div>{a.questionCount} questions · {a.totalMarks} marks</div>
               <div>Attempts: {a.attemptsUsed}/{a.attemptsAllowed}</div><div>AI help: {a.aiAssistAllowed ? 'allowed' : 'disabled'}</div>
             </div>
-            <div className="flex items-center gap-2 mt-3">
+            <div className="flex flex-wrap items-center gap-2 mt-3">
               {a.activeAttemptId ? <Btn onClick={() => onStart(a)}>Resume</Btn> :
                 a.phase === 'live' && a.attemptsUsed < a.attemptsAllowed ? <Btn loading={starting === a.id} onClick={() => start(a)}>Start{a.attemptsUsed ? ' new attempt' : ''}</Btn> : null}
               {a.bestScore !== null && a.bestScore !== undefined && <span className="text-sm text-violet-300 font-semibold">Best score: {a.bestScore}/{a.totalMarks}</span>}
@@ -199,7 +205,7 @@ const Progress: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
         <Table head={['Topic', 'Solved', 'Available', 'Progress']}>
           {d.topics.map((t: any) => {
             const pct = t.total ? Math.round((t.solved / t.total) * 100) : 0;
-            return <tr key={t.topic}><Td>{t.topic}</Td><Td>{t.solved}</Td><Td>{t.total}</Td><Td><div className="w-40 h-1.5 bg-zinc-800 rounded mt-1.5"><div className="h-1.5 bg-violet-500 rounded" style={{ width: `${pct}%` }} /></div></Td></tr>;
+            return <tr key={t.topic}><Td>{t.topic}</Td><Td>{t.solved}</Td><Td>{t.total}</Td><Td><div className="w-24 sm:w-40 h-1.5 bg-zinc-800 rounded mt-1.5"><div className="h-1.5 bg-violet-500 rounded" style={{ width: `${pct}%` }} /></div></Td></tr>;
           })}
         </Table>
       )}
@@ -235,6 +241,7 @@ export const StudentWorkspace: React.FC<{ section: StudentSection; setSection: (
   const [practiceTab, setPracticeTab] = useState<'global' | 'bookmarked'>('global');
   const [gate, setGate] = useState<any>(null);
   const hasCollege = Boolean(user.college);
+  const isMobile = useIsMobileDevice();
 
   const go = (s: StudentSection, arg?: string) => {
     setOpenQuestion(null);
@@ -245,7 +252,21 @@ export const StudentWorkspace: React.FC<{ section: StudentSection; setSection: (
 
   if (attemptId) return <AssessmentRunner attemptId={attemptId} notify={notify} onExit={() => { setAttemptId(null); setSection('assessments'); }} />;
   if (gate) return <AssessmentGate assessment={gate} notify={notify} onCancel={() => setGate(null)} onStarted={(id) => { setGate(null); setAttemptId(id); }} />;
-  if (openQuestion) return <PracticeSolver questionId={openQuestion} notify={notify} onBack={() => setOpenQuestion(null)} />;
+  if (openQuestion) {
+    if (isMobile) {
+      return (
+        <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+          <DesktopOnlyGate
+            feature="Coding Problem Solver"
+            description="Solving coding questions uses the full code editor and test runner, which are only available on a desktop or laptop computer."
+            onBack={() => setOpenQuestion(null)}
+            backLabel="Back"
+          />
+        </div>
+      );
+    }
+    return <PracticeSolver questionId={openQuestion} notify={notify} onBack={() => setOpenQuestion(null)} />;
+  }
 
   const titles: Record<StudentSection, [string, string]> = {
     dashboard: [`Hi ${user.name.split(' ')[0]}`, hasCollege ? `${user.college.name}${user.department ? ` · ${user.department}` : ''}${user.batch ? ` · ${user.batch}` : ''}` : 'Independent learner: global practice and leaderboard'],
@@ -258,20 +279,32 @@ export const StudentWorkspace: React.FC<{ section: StudentSection; setSection: (
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
       <PageHeader title={titles[section][0]} subtitle={titles[section][1]}
         actions={section === 'dashboard' ? <span className="flex items-center gap-1 text-amber-400 text-sm"><Flame className="w-4 h-4" />{user.streak || 0} day streak</span> : undefined} />
       {section === 'dashboard' && <Dashboard go={go} hasCollege={hasCollege} userId={String(user.id)} />}
-      {section === 'practice' && <>
+      {section === 'practice' && (isMobile ? (
+        <DesktopOnlyGate
+          feature="DSA Practice"
+          description="DSA Practice includes the multi-language code editor, custom test runner, and problem solver built for desktop and laptop screens."
+          onBack={() => setSection('dashboard')}
+        />
+      ) : <>
         <Tabs active={practiceTab} onChange={(t) => setPracticeTab(t as any)} tabs={[{ id: 'global', label: 'Global bank' }, { id: 'bookmarked', label: 'Bookmarked' }]} />
         {practiceTab === 'global'
           ? <GlobalBank notify={notify} onOpen={setOpenQuestion} initialTopic={topicFilter} />
           : <QuestionList scope="bookmarked" onOpen={setOpenQuestion} />}
-      </>}
-      {section === 'college' && (hasCollege
+      </>)}
+      {section === 'college' && (isMobile ? (
+        <DesktopOnlyGate
+          feature="College Questions"
+          description="Solving college coding questions uses the code editor and test runner, which require a desktop or laptop computer."
+          onBack={() => setSection('dashboard')}
+        />
+      ) : hasCollege
         ? <QuestionList scope="college" onOpen={setOpenQuestion} />
         : <Empty>Join a college with an invitation link to see college questions.</Empty>)}
-      {section === 'assessments' && (hasCollege ? <Assessments onStart={setGate} notify={notify} /> : <Empty>Join a college to take assessments.</Empty>)}
+      {section === 'assessments' && (hasCollege ? <Assessments onStart={setGate} notify={notify} isMobile={isMobile} /> : <Empty>Join a college to take assessments.</Empty>)}
       {section === 'materials' && (hasCollege ? <Materials /> : <Empty>Join a college to see learning material.</Empty>)}
       {section === 'progress' && <Progress onOpen={setOpenQuestion} />}
       {section === 'leaderboard' && <LeaderboardPanel user={user} notify={notify} />}

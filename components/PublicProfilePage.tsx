@@ -99,10 +99,10 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username, 
     return (
         <div className="fixed inset-0 bg-black text-white overflow-hidden z-[300]">
             <div className="h-full overflow-y-auto">
-                <div className="min-h-screen p-6 flex items-center justify-center">
+                <div className="min-h-full p-4 sm:p-6 flex items-start sm:items-center justify-center">
                     <div className="w-full max-w-5xl">
                         {/* Header */}
-                        <div className="flex items-center justify-between mb-8 pb-4 border-b border-zinc-800">
+                        <div className="flex items-center justify-between gap-3 mb-6 sm:mb-8 pb-4 border-b border-zinc-800">
                             <div className="flex items-center gap-3">
                                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-violet-600 to-violet-900 flex items-center justify-center">
                                     <span className="text-lg font-bold">{profileData.name.charAt(0).toUpperCase()}</span>
