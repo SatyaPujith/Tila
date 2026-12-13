@@ -46,7 +46,59 @@ const TOOLBAR_MAX = 230;  // tabs + address bar + bookmarks bar + info bars
 const CHROMELESS_TOLERANCE = 14; // full screen / F11: no toolbar at all
 const SIDE_FRAME = 16;    // window borders when not maximised
 
+const DESKTOP_GPU_RE = /nvidia|geforce|quadro|rtx\s?\d|gtx\s?\d|radeon|amd\s+radeon|intel\(r\)|intel\s+(uhd|hd|iris|arc)|mesa\s+intel|direct3d|d3d11|swiftshader|llvmpipe|apple\s+m\d+/i;
+
+let cachedDesktopGpu: boolean | null = null;
+const isDesktopGpu = (): boolean => {
+  if (cachedDesktopGpu !== null) return cachedDesktopGpu;
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+    if (!gl) {
+      cachedDesktopGpu = false;
+      return false;
+    }
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+    const vendor = dbg ? String(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || '') : '';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    cachedDesktopGpu = DESKTOP_GPU_RE.test(`${vendor} ${renderer}`);
+  } catch {
+    cachedDesktopGpu = false;
+  }
+  return cachedDesktopGpu;
+};
+
+const mobileSignals = () => {
+  const coarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  const touch = (navigator.maxTouchPoints || 0) > 0;
+  const smallScreen = Math.min(window.screen.width, window.screen.height) < 768;
+  const ua = navigator.userAgent || '';
+  const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua);
+  const any = (coarse && touch) || (touch && smallScreen) || (uaMobile && touch) || (coarse && smallScreen);
+  return { coarse, touch, smallScreen, ua, uaMobile, any };
+};
+
+// Desktop DevTools in "mobile view" (Device Toolbar / Responsive Design Mode) spoofs
+// viewport, UA, and touch signals, which otherwise fools both the viewport-gap check
+// and real-mobile bypass. Catch it via desktop GPU / mismatched vendor / missing touch.
+const isEmulatedMobile = (): boolean => {
+  const m = mobileSignals();
+  if ((m.any || m.uaMobile) && isDesktopGpu()) return true;
+  if (m.uaMobile && !m.touch) return true;
+  if (/iPhone|iPad|iPod/i.test(m.ua) && navigator.vendor && !/Apple/i.test(navigator.vendor)) return true;
+  return false;
+};
+
+const isRealMobile = (): boolean => !isEmulatedMobile() && mobileSignals().any;
+
 const measureDevtools = () => {
+  // Desktop DevTools in mobile/device view must always be flagged as dev tools open.
+  if (isEmulatedMobile()) return true;
+  // Real mobile browsers have no docked dev tools, and their dynamic address bar /
+  // virtual keyboard / screen-sized outerHeight would false-positive below.
+  if (isRealMobile()) return false;
+
   const ow = window.outerWidth;
   const oh = window.outerHeight;
   const iw = window.innerWidth;
