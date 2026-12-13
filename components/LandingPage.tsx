@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Terminal, MessageSquare, Code, Trophy, Map, Users, Play, Send, Heart, GitFork, Check, Sparkles, Zap, FileText, RotateCcw, ShieldCheck, Wand2 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { Logo } from './Logo';
@@ -75,6 +75,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openR
     const [showOutput, setShowOutput] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
     const [showForkSuccess, setShowForkSuccess] = useState(false);
+    const previewWrapRef = useRef<HTMLDivElement>(null);
+    const previewInnerRef = useRef<HTMLDivElement>(null);
+    const [previewScale, setPreviewScale] = useState(1);
+    const [previewHeight, setPreviewHeight] = useState<number | undefined>(undefined);
+
+    useEffect(() => {
+        const updateScale = () => {
+            const wrap = previewWrapRef.current;
+            const inner = previewInnerRef.current;
+            if (!wrap) return;
+            const w = wrap.clientWidth;
+            const s = w > 0 && w < 1024 ? w / 1024 : 1;
+            setPreviewScale(s);
+            const h = inner?.offsetHeight || 416;
+            setPreviewHeight(s < 1 ? Math.round(h * s) : undefined);
+        };
+        updateScale();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScale) : null;
+        if (ro) {
+            if (previewWrapRef.current) ro.observe(previewWrapRef.current);
+            if (previewInnerRef.current) ro.observe(previewInnerRef.current);
+        }
+        window.addEventListener('resize', updateScale);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', updateScale);
+        };
+    }, [previewScale]);
 
     // Ensure component is mounted before starting animations
     useEffect(() => {
@@ -310,124 +338,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onDemo, openR
                     </p>
                 </div>
 
-                {/* Mobile Interactive Feature Preview */}
-                <div className="md:hidden max-w-md mx-auto mb-6">
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-violet-900/20 overflow-hidden">
-                        <div className="flex items-center justify-between px-3 py-2 bg-zinc-900 border-b border-zinc-800">
-                            <div className="flex gap-1.5">
-                                <div className="w-2.5 h-2.5 rounded-full bg-red-500"></div>
-                                <div className="w-2.5 h-2.5 rounded-full bg-yellow-500"></div>
-                                <div className="w-2.5 h-2.5 rounded-full bg-green-500"></div>
-                            </div>
-                            <span className="text-[10px] text-zinc-400 font-medium truncate ml-2">{currentStepData.label}</span>
-                        </div>
-                        <div className="flex items-center justify-around border-b border-zinc-800 bg-zinc-900/40 px-2 py-1.5">
-                            {[
-                                { id: 'tutor', icon: MessageSquare, label: 'Tutor' },
-                                { id: 'editor', icon: Code, label: 'Editor' },
-                                { id: 'challenges', icon: Trophy, label: 'Practice' },
-                                { id: 'roadmap', icon: Map, label: 'Roadmap' },
-                                { id: 'community', icon: Users, label: 'Community' },
-                            ].map((item) => {
-                                const Icon = item.icon;
-                                const isActive = activeTab === item.id;
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => { setIsPaused(true); setActiveTab(item.id as any); }}
-                                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${isActive ? 'bg-violet-600 text-white' : 'text-zinc-500'}`}
-                                    >
-                                        <Icon className="w-3 h-3" />
-                                        <span>{item.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <div className="p-4 min-h-[230px] flex flex-col justify-between text-left">
-                            {activeTab === 'tutor' && (
-                                <div className="space-y-2.5">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-white">AI Coding Tutor</span>
-                                        <span className="px-2 py-0.5 rounded bg-green-500/20 text-green-400 text-[9px] font-bold">ONLINE</span>
-                                    </div>
-                                    <div className="bg-violet-600 rounded-xl rounded-br-sm px-3 py-2 text-xs text-white ml-auto max-w-[88%]">
-                                        {typedText || 'How do I implement binary search?'}
-                                    </div>
-                                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl rounded-bl-sm px-3 py-2 text-xs text-zinc-300 space-y-1">
-                                        <div><span className="text-violet-400 font-semibold">Binary Search</span> runs in O(log n) on sorted arrays.</div>
-                                        <div className="text-[11px] text-zinc-400">1. Compare target with middle element</div>
-                                        <div className="text-[11px] text-zinc-400">2. Narrow search to left or right half</div>
-                                    </div>
-                                </div>
-                            )}
-                            {activeTab === 'editor' && (
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                                        <span>{currentLang === 'Python' ? 'main.py' : 'main.js'}</span>
-                                        <span className="px-2 py-0.5 rounded bg-violet-600/20 text-violet-300 font-bold">{currentLang}</span>
-                                    </div>
-                                    <pre className="bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 text-[10px] font-mono text-zinc-300 overflow-x-auto leading-relaxed">
-                                        {(currentLang === 'Python' ? PYTHON_CODE : JS_CODE).split('\n').slice(0, 7).join('\n')}
-                                    </pre>
-                                    <div className="text-[10px] font-mono text-emerald-400">✓ Time: O(log n) | Space: O(1)</div>
-                                </div>
-                            )}
-                            {activeTab === 'challenges' && (
-                                <div className="space-y-2">
-                                    <div className="text-xs font-bold text-white mb-1">DSA & College Challenges</div>
-                                    {[
-                                        { title: 'Two Sum', diff: 'Easy' },
-                                        { title: 'Binary Search', diff: 'Easy' },
-                                        { title: 'Merge Intervals', diff: 'Medium' },
-                                    ].map((c) => (
-                                        <div key={c.title} className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-900/60 border border-zinc-800">
-                                            <span className="text-xs font-semibold text-white">{c.title}</span>
-                                            <span className="text-[10px] px-2 py-0.5 rounded bg-violet-600/20 text-violet-300 font-bold">{c.diff}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            {activeTab === 'roadmap' && (
-                                <div className="space-y-2">
-                                    <div className="text-xs font-bold text-white mb-1">Structured Learning Paths</div>
-                                    {['Arrays & Strings', 'Two Pointers', 'Binary Search', 'Dynamic Programming'].map((step, idx) => (
-                                        <div key={step} className="flex items-center gap-2.5 text-xs">
-                                            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${idx < 2 ? 'bg-green-500 text-black' : idx === 2 ? 'bg-violet-600 text-white' : 'bg-zinc-800 text-zinc-500'}`}>{idx + 1}</span>
-                                            <span className={idx === 3 ? 'text-zinc-500' : 'text-zinc-200'}>{step}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            {activeTab === 'community' && (
-                                <div className="space-y-2">
-                                    <div className="text-xs font-bold text-white mb-1">College & Global Leaderboards</div>
-                                    {[
-                                        { title: 'Optimized Quick Sort', meta: 'Python · 24 likes' },
-                                        { title: 'DP Fibonacci', meta: 'JavaScript · 18 likes' },
-                                        { title: 'Graph BFS/DFS', meta: 'Python · 31 likes' },
-                                    ].map((p) => (
-                                        <div key={p.title} className="px-3 py-2 rounded-lg bg-zinc-900/60 border border-zinc-800 flex items-center justify-between">
-                                            <span className="text-xs font-semibold text-white">{p.title}</span>
-                                            <span className="text-[10px] text-zinc-500">{p.meta}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            <p className="text-[10px] text-zinc-500 mt-3 pt-2 border-t border-zinc-900">
-                                Track progress, materials & scores on mobile · Code & take assessments on desktop.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* IDE Preview Container (Desktop) */}
-                <div 
-                    className="hidden md:block max-w-5xl mx-auto mb-8"
+                {/* IDE Preview Container (scales proportionally on mobile/tablet) */}
+                <div
+                    ref={previewWrapRef}
+                    className="max-w-5xl mx-auto mb-6 sm:mb-8 overflow-hidden"
+                    style={previewHeight ? { height: `${previewHeight}px` } : undefined}
                     onMouseEnter={() => setIsPaused(true)}
                     onMouseLeave={() => setIsPaused(false)}
                 >
-                    <div className="relative rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-violet-900/20 overflow-hidden">
+                    <div
+                        ref={previewInnerRef}
+                        className="relative rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-violet-900/20 overflow-hidden"
+                        style={previewScale < 1 ? { width: '1024px', transform: `scale(${previewScale})`, transformOrigin: 'top left' } : undefined}
+                    >
                         {/* Window Header */}
                         <div className="flex items-center justify-between px-3 py-2 bg-zinc-900 border-b border-zinc-800">
                             <div className="flex items-center gap-2">
